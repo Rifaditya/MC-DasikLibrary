@@ -1,3 +1,11 @@
+## [1.13.3] - 2026-11-30
+
+### Fixed
+- **[BL-DASIK-027] MC 26.3+ `AerialFlockingStrategy` Collision Fix (`GitHub Issue #2`)** *(Reported by `@D3M0NQTR` on GitHub Issue #2)*:
+  - Replaced both removed `BlockState.blocksMotion()` calls in `AerialFlockingStrategy.execute(...)` with `!bat.level().getBlockState(checkPos).getCollisionShape(bat.level(), checkPos).isEmpty()` for floor (`pos.below()`) and ceiling (`pos.above()`) obstacle avoidance across MC `26.2` and `26.3+`.
+  - Authored `AerialFlockingStrategyTest.java` covering Pillar 5 ASM bytecode verification (zero `blocksMotion` references, verified `getCollisionShape(BlockGetter, BlockPos)VoxelShape` descriptor), Pillar 4 behavioral `Unsafe` `ServerLevel` simulation (`Blocks.STONE`, `Blocks.AIR`, `Blocks.SHORT_GRASS`), and Pillar 1/2 fuzz & concurrency safety.
+  - Verified live MC `26.3` Fabric server boot + vanilla client join (`verify_vanilla_join.py`, `dasik-library-1.13.3.jar` staged, `stage_reached: PLAY`, zero errors).
+
 ## [1.13.3+26.1.2] - 2026-11-26
 
 ### Fixed

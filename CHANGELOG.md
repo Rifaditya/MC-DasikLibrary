@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.13.3] - 2026-11-30
+
+### Fixed
+- **MC 26.3+ Flying Flock Collision Compatibility (`AerialFlockingStrategy`)**: Replaced removed `BlockState.blocksMotion()` calls with cross-version collision-shape checks (`!getCollisionShape(...).isEmpty()`), preventing `NoSuchMethodError` crashes for flying flock mobs on Minecraft 26.3+ while preserving accurate floor and ceiling avoidance across air, grass, and solid blocks *(Reported by @D3M0NQTR on GitHub Issue #2)*.
+
 ## [1.13.2] - 2026-11-23
 
 ### Added

@@ -79,10 +79,12 @@ public class AerialFlockingStrategy implements FlockingStrategy {
         }
 
         BlockPos pos = bat.blockPosition();
-        if (bat.level().getBlockState(pos.below()).blocksMotion()) {
+        BlockPos belowPos = pos.below();
+        if (!bat.level().getBlockState(belowPos).getCollisionShape(bat.level(), belowPos).isEmpty()) {
             newVelocity = newVelocity.add(0.0, 0.1, 0.0);
         }
-        if (bat.level().getBlockState(pos.above()).blocksMotion()) {
+        BlockPos abovePos = pos.above();
+        if (!bat.level().getBlockState(abovePos).getCollisionShape(bat.level(), abovePos).isEmpty()) {
             newVelocity = newVelocity.add(0.0, -0.1, 0.0);
         }
 
