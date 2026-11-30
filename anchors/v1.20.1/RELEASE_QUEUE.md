@@ -6,7 +6,7 @@ This file tracks release builds for the Minecraft 1.20.1 anchor.
 
 - [ ] **1.4.7+1.20.1** - Unified Creator Support Prompt & Client Config Engine (BL-DASIK-022)
 - [ ] **1.4.6+1.20.1** - ConfirmLinkScreen URI Validation & Safe Screen Narrowing (BL-DASIK-023)
-- [ ] **1.4.5+1.20.1** - DynamicGameRuleManager Duplicate Method ClassFormatError & Idempotent Bridge Injection (BL-DASIK-025)
+- [x] **1.4.5+1.20.1** - DynamicGameRuleManager Duplicate Method ClassFormatError & Idempotent Bridge Injection (BL-DASIK-025)
 - [!] **1.4.4+1.20.1** - *(QUARANTINED: ClassFormatError duplicate method registerCategory — superseded by 1.4.5+1.20.1)* PlayerVisionTracker ClipContext Null Entity NPE Safety (BL-DASIK-024)
 - [!] **1.4.3+1.20.1** - *(QUARANTINED: PlayerVisionTracker ClipContext null entity NPE — superseded by 1.4.5+1.20.1)* Fabric API DynamicGameRuleManager ABI Backward Compatibility (Bridge Methods)
 - [SUPERSEDED] **1.4.2+1.20.1** - Transitive Vanilla-Client Server Compatibility: Forge 1.20.1 DisplayTest & DasikSupportHelper Fallback Text (BL-DASIK-021)

@@ -6,7 +6,7 @@ This file tracks release builds for the Minecraft 1.21.11 anchor.
 
 - [ ] **1.4.4+1.21.11** - Unified Creator Support Prompt & Client Config Engine (BL-DASIK-022)
 - [ ] **1.4.3+1.21.11** - ConfirmLinkScreen URI Migration for MC 26.3+ (BL-DASIK-023)
-- [ ] **1.4.2+1.21.11** - Transitive Vanilla-Client Server Compatibility: DasikSupportHelper Fallback Text (BL-DASIK-021)
+- [x] **1.4.2+1.21.11** - Transitive Vanilla-Client Server Compatibility: DasikSupportHelper Fallback Text (BL-DASIK-021)
 - [x] **1.4.1+1.21.11** - Native Multi-Loader Port (Fabric + NeoForge) for MC 1.21.11
 - [x] **1.4.0+1.21.11** - Public Headless Testing & VirtualPlayerBot API (MC 1.21.11)
 - [x] **1.3.0+1.21.11** - Zero-Boilerplate Universal YACL Config Screen Generator (MC 1.21.11)

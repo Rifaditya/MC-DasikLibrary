@@ -6,7 +6,7 @@ This file tracks release builds for the Minecraft 1.21.1 anchor.
 
 - [ ] **1.4.5+1.21.1** - Unified Creator Support Prompt & Client Config Engine (BL-DASIK-022)
 - [ ] **1.4.4+1.21.1** - ConfirmLinkScreen URI Migration for MC 26.3+ (BL-DASIK-023)
-- [ ] **1.4.3+1.21.1** - Fabric API DynamicGameRuleManager ABI Backward Compatibility (Bridge Methods)
+- [x] **1.4.3+1.21.1** - Fabric API DynamicGameRuleManager ABI Backward Compatibility (Bridge Methods)
 - [SUPERSEDED] **1.4.2+1.21.1** - Transitive Vanilla-Client Server Compatibility: DasikSupportHelper Fallback Text (BL-DASIK-021)
 - [x] **1.4.1+1.21.1** - Native Multi-Loader (Fabric + NeoForge) Architecture (MC 1.21.1)
 - [x] **1.4.0+1.21.1** - Public Headless Testing & VirtualPlayerBot API (MC 1.21.1)
