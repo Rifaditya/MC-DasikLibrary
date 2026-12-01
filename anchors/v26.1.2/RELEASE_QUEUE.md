@@ -3,6 +3,12 @@
 This file tracks releases for the Minecraft 26.1.2 anchor of **Dasik Library**.
 
 ## 🚀 Released & Queued Versions
+- [ ] **1.13.4+26.1.2** - Once-Ever First-World Greeting & Persistent Milestone Deduplication (BL-DASIK-028)
+  - Artifacts:
+    - `dasik-library-1.13.4+26.1.2-fabric.jar`
+    - `dasik-library-1.13.4+26.1.2-neoforge.jar`
+  - Platforms: Fabric (`>=0.19.0`), NeoForge (`26.1.2.126+`)
+  - Target: Minecraft `26.1.2`
 - [ ] **1.13.3+26.1.2** - Restore 26.1.2 Dual-ABI Parity (BL-DASIK-026)
   - Artifacts:
     - `dasik-library-1.13.3+26.1.2-fabric.jar`

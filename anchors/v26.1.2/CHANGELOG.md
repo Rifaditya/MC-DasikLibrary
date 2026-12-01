@@ -2,6 +2,13 @@
 
 All notable changes to the Minecraft 26.1.2 version of Dasik Library are documented in this file.
 
+## [1.13.4+26.1.2] - 2026-12-01
+### Changed
+- **Once-Ever First-World Greeting (`ClientPromptManager`, `DasikClientConfig`)**: Persisted `worldStartGreetingShown` in `config/dasik_library_client.json` so the 8-second creator welcome greeting fires only once ever per Minecraft install instead of repeating on every world join or reconnect.
+
+### Fixed
+- **Persistent Milestone Prompt Deduplication (`ClientPromptManager`, `DasikClientConfig`)**: Added persistent `shownMilestones` tracking in `config/dasik_library_client.json` with null-safe legacy deserialization, preventing already-earned milestone prompts from re-triggering on save reload or server reconnect.
+
 ## [1.13.3+26.1.2] - 2026-11-26
 ### Fixed
 - **Dual-ABI `ConfigHelper.save` Restoration (`ConfigHelper`, `:common/build.gradle`)**: Extracted `saveInternal(Path, T, Logger)` and restored `public static <T> void save(Path, T, Logger)` (`)V`) matching `MC-DasikLibrary` (`26.3`) and 10 `26.1.2` consumer mods, paired with an idempotent ASM `compileJava.doLast` `ACC_BRIDGE | ACC_SYNTHETIC` bridge `save(Path, Object, Logger)Z` preserving compatibility with `Better Dogs 5.7.24+26.1.2` (Fabric & NeoForge).

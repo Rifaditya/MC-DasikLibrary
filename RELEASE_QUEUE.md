@@ -5,6 +5,7 @@ Open this file in your editor and change `[ ]` to `[x]` when you publish a versi
 
 ## 🚀 Published & Backlog Queue
 
+- [ ] **1.13.4** - **Once-Ever First-World Greeting & Persistent Milestone Deduplication (BL-DASIK-028):** Persisted `worldStartGreetingShown` and `shownMilestones` in `config/dasik_library_client.json` so the welcome greeting fires once ever per install and earned milestone prompts never re-trigger on reload.
 - [ ] **1.13.3** - **MC 26.3+ AerialFlockingStrategy Collision Fix (BL-DASIK-027):** Replaced removed `BlockState.blocksMotion()` calls with `!getCollisionShape(...).isEmpty()` and added ASM bytecode + behavioral verification *(Reported by @D3M0NQTR on GitHub Issue #2)*.
 - [ ] **1.13.2** - **Unified Creator Support Prompt & Client Config Engine (BL-DASIK-022):** Added `DasikPromptRegistry`, `ClientPromptManager` (8s world-start greeting with portal spam suppression + 3s/5m FIFO milestone prompt queue), `DasikClientConfig` (`config/dasik_library_client.json`), and YACL `Show Support Prompts in Chat` opt-out toggle in `ClientSupportScreenHelper` / `UniversalConfigScreen`.
 - [ ] **1.13.1** - **ConfirmLinkScreen URI Migration for MC 26.3+ (BL-DASIK-023):** Migrated ClientSupportScreenHelper.openUrl from deleted ConfirmLinkScreen.confirmLinkNow(Screen, String) overload to ConfirmLinkScreen.confirmLinkNow(Screen, URI) with malformed URI syntax validation and Pillar 5 bytecode descriptor verification.

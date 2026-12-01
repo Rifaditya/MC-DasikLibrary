@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.13.4] - 2026-12-01
+
+### Changed
+- **Once-Ever First-World Greeting (`ClientPromptManager`, `DasikClientConfig`)**: Persisted `worldStartGreetingShown` in `config/dasik_library_client.json` so the 8-second creator welcome greeting fires only once ever per Minecraft install instead of repeating on every world join or reconnect.
+
+### Fixed
+- **Persistent Milestone Prompt Deduplication (`ClientPromptManager`, `DasikClientConfig`)**: Added persistent `shownMilestones` tracking in `config/dasik_library_client.json` with null-safe legacy deserialization, preventing already-earned milestone prompts from re-triggering on save reload or server reconnect.
+
 ## [1.13.3] - 2026-11-30
 
 ### Fixed

@@ -1,3 +1,11 @@
+## [1.13.4] - 2026-12-01
+
+### Changed & Fixed
+- **[BL-DASIK-028] Once-Ever First-World Greeting & Persistent Milestone Deduplication (All 5 Anchors)**:
+  - Updated `DasikClientConfig` across `MC-DasikLibrary` (`1.13.4`), `26.1.2` (`1.13.4+26.1.2`), `1.21.11` (`1.4.5+1.21.11`), `1.21.1` (`1.4.6+1.21.1`), and `1.20.1` (`1.4.8+1.20.1`) with persistent `worldStartGreetingShown` (`false` default) and null-safe `shownMilestones` (`LinkedHashSet`) in `config/dasik_library_client.json`.
+  - Updated `ClientPromptManager` so the 8-second welcome greeting fires once ever per Minecraft install (`markWorldStartGreetingShown()`) and milestone prompts persist upon delivery (`markMilestoneShown(...)`) so already-earned advancements never re-trigger on save reload or reconnect.
+  - Updated `Monetization & Creator Support Policy.md` §7 and expanded headless JUnit tests (`DasikClientConfigTest`, `ClientPromptManagerTest`) covering legacy JSON deserialization, reload suppression, and reconnect parity.
+
 ## [1.13.3] - 2026-11-30
 
 ### Fixed

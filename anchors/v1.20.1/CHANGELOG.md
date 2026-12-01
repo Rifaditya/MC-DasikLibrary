@@ -2,6 +2,14 @@
 
 All notable player-facing and developer changes for the 1.20.1 anchor are documented here.
 
+## [1.4.8+1.20.1] - 2026-12-01
+
+### Changed
+- **Once-Ever First-World Greeting (`ClientPromptManager`, `DasikClientConfig`)**: Persisted `worldStartGreetingShown` in `config/dasik_library_client.json` so the 8-second creator welcome greeting fires only once ever per Minecraft install instead of repeating on every world join or reconnect.
+
+### Fixed
+- **Persistent Milestone Prompt Deduplication (`ClientPromptManager`, `DasikClientConfig`)**: Added persistent `shownMilestones` tracking in `config/dasik_library_client.json` with null-safe legacy deserialization, preventing already-earned milestone prompts from re-triggering on save reload or server reconnect.
+
 ## [1.4.7+1.20.1] - 2026-11-23
 
 ### Added

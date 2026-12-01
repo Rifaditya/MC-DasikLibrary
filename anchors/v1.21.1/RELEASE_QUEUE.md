@@ -4,6 +4,7 @@ This file tracks release builds for the Minecraft 1.21.1 anchor.
 
 ## 🚀 Release Queue
 
+- [ ] **1.4.6+1.21.1** - Once-Ever First-World Greeting & Persistent Milestone Deduplication (BL-DASIK-028)
 - [ ] **1.4.5+1.21.1** - Unified Creator Support Prompt & Client Config Engine (BL-DASIK-022)
 - [ ] **1.4.4+1.21.1** - ConfirmLinkScreen URI Migration for MC 26.3+ (BL-DASIK-023)
 - [x] **1.4.3+1.21.1** - Fabric API DynamicGameRuleManager ABI Backward Compatibility (Bridge Methods)

@@ -16,6 +16,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * Client-side configuration persistence for DasikLibrary creator support prompts and greetings.
@@ -30,6 +32,7 @@ public class DasikClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private static DasikClientConfig instance;
+    private static transient Path activeConfigPath = null;
 
     /**
      * Master toggle for all creator support reminders and milestone prompts in chat.
@@ -42,6 +45,24 @@ public class DasikClientConfig {
      * Default: {@code true}.
      */
     public boolean showWorldStartGreeting = true;
+
+    /**
+     * Persistent once-ever guard tracking whether the first-world welcome greeting has been delivered.
+     * Default: {@code false}.
+     */
+    public boolean worldStartGreetingShown = false;
+
+    /**
+     * Persistent set of milestone advancement IDs whose creator support prompt has already been shown.
+     * Prevents already-earned advancements from re-triggering on save reload or server reconnect.
+     */
+    public Set<String> shownMilestones = new LinkedHashSet<>();
+
+    private void ensureDefaults() {
+        if (this.shownMilestones == null) {
+            this.shownMilestones = new LinkedHashSet<>();
+        }
+    }
 
     /**
      * Resolves the target JSON configuration file path.
@@ -74,6 +95,7 @@ public class DasikClientConfig {
      */
     public static synchronized void set(DasikClientConfig config) {
         instance = config != null ? config : new DasikClientConfig();
+        instance.ensureDefaults();
     }
 
     /**
@@ -81,6 +103,7 @@ public class DasikClientConfig {
      */
     public static synchronized void resetToDefaults() {
         instance = new DasikClientConfig();
+        activeConfigPath = null;
     }
 
     /**
@@ -94,6 +117,7 @@ public class DasikClientConfig {
      * Loads configuration from a specific path. If the file does not exist, writes code defaults.
      */
     public static synchronized void load(Path path) {
+        activeConfigPath = path;
         if (path == null) {
             instance = new DasikClientConfig();
             return;
@@ -108,6 +132,7 @@ public class DasikClientConfig {
         try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             DasikClientConfig loaded = GSON.fromJson(reader, DasikClientConfig.class);
             instance = (loaded != null) ? loaded : new DasikClientConfig();
+            instance.ensureDefaults();
         } catch (Throwable t) {
             LOGGER.error("Failed to load client config from {}, falling back to defaults: {}", path, t.getMessage());
             instance = new DasikClientConfig();
@@ -115,10 +140,10 @@ public class DasikClientConfig {
     }
 
     /**
-     * Persists the current configuration to the default configuration path.
+     * Persists the current configuration to the active or default configuration path.
      */
     public void save() {
-        save(resolveConfigPath());
+        save(activeConfigPath != null ? activeConfigPath : resolveConfigPath());
     }
 
     /**
@@ -165,5 +190,38 @@ public class DasikClientConfig {
     public static void setShowWorldStartGreeting(boolean show) {
         get().showWorldStartGreeting = show;
         get().save();
+    }
+
+    public static synchronized boolean hasShownWorldStartGreeting() {
+        return get().worldStartGreetingShown;
+    }
+
+    public static synchronized void markWorldStartGreetingShown() {
+        DasikClientConfig config = get();
+        if (!config.worldStartGreetingShown) {
+            config.worldStartGreetingShown = true;
+            config.save();
+        }
+    }
+
+    public static synchronized boolean hasShownMilestone(String advancementId) {
+        if (advancementId == null) {
+            return false;
+        }
+        DasikClientConfig config = get();
+        return config.shownMilestones != null && config.shownMilestones.contains(advancementId);
+    }
+
+    public static synchronized boolean markMilestoneShown(String advancementId) {
+        if (advancementId == null || advancementId.isBlank()) {
+            return false;
+        }
+        DasikClientConfig config = get();
+        config.ensureDefaults();
+        if (config.shownMilestones.add(advancementId)) {
+            config.save();
+            return true;
+        }
+        return false;
     }
 }

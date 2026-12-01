@@ -1,7 +1,7 @@
 # 📌 Dasik Library Backlog
 
-<!-- Highest Historical ID: BL-DASIK-027 (Next Ticket Must Start at BL-DASIK-028) -->
-> **Next Available Ticket ID**: `[BL-DASIK-028]`
+<!-- Highest Historical ID: BL-DASIK-028 (Next Ticket Must Start at BL-DASIK-029) -->
+> **Next Available Ticket ID**: `[BL-DASIK-029]`
 
 This file tracks planned features, technical refinements, performance optimizations, and deferred bug fixes for **Dasik Library**.
 

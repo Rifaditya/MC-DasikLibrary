@@ -7,6 +7,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -16,11 +19,18 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class ClientPromptManagerTest {
 
+    @TempDir
+    Path tempDir;
+
+    private Path configFile;
+
     @BeforeEach
     void setUp() {
         ClientPromptManager.onWorldDisconnect();
         DasikPromptRegistry.clear();
         DasikClientConfig.resetToDefaults();
+        configFile = tempDir.resolve("prompt_test_client.json");
+        DasikClientConfig.load(configFile);
     }
 
     @AfterEach
@@ -96,5 +106,40 @@ class ClientPromptManagerTest {
         assertEquals(160, ClientPromptManager.GREETING_DELAY_TICKS, "Greeting delay must be 160 ticks (~8s)");
         assertEquals(60, ClientPromptManager.MILESTONE_INITIAL_DELAY, "Milestone delay must be 60 ticks (3s)");
         assertEquals(6000, ClientPromptManager.MILESTONE_PACING_COOLDOWN, "Pacing cooldown must be 6000 ticks (5m)");
+    }
+
+    @Test
+    @DisplayName("Pillar 3: Verify once-ever greeting stays suppressed across reconnects and config reload")
+    void testOnceEverGreetingSuppressesReconnects() {
+        ClientPromptManager.onWorldJoin(null);
+        assertFalse(ClientPromptManager.isGreetingSent(),
+                "Fresh install must allow first-world greeting before delivery");
+
+        DasikClientConfig.markWorldStartGreetingShown();
+        ClientPromptManager.onWorldDisconnect();
+
+        // Reload config from disk to simulate full client restart / new world join
+        DasikClientConfig.resetToDefaults();
+        DasikClientConfig.load(configFile);
+
+        ClientPromptManager.onWorldJoin(null);
+        assertTrue(ClientPromptManager.isGreetingSent(),
+                "Once worldStartGreetingShown is true, subsequent world joins must start with greetingSent=true");
+    }
+
+    @Test
+    @DisplayName("Pillar 3: Verify shown milestones remain suppressed across disconnect and config reload")
+    void testMilestoneSuppressionAcrossReload() {
+        DasikPromptRegistry.register("betterdogs", "Better Dogs", "betterdogs:tame_wolf");
+        DasikClientConfig.markMilestoneShown("betterdogs:tame_wolf");
+
+        ClientPromptManager.onWorldDisconnect();
+        DasikClientConfig.resetToDefaults();
+        DasikClientConfig.load(configFile);
+        ClientPromptManager.onWorldJoin(null);
+
+        ClientPromptManager.onAdvancementCompleted("betterdogs:tame_wolf");
+        assertTrue(ClientPromptManager.getPendingQueue().isEmpty(),
+                "Already-shown milestone must not re-queue after save reload or reconnect");
     }
 }

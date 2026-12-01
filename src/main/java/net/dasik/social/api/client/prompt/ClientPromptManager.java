@@ -33,9 +33,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * <p>
  * Timing Architecture:
  * <ul>
- *   <li>World-Start Greeting: Delivered at $t = 160$ ticks (~8 seconds post-join) once per session.</li>
- *   <li>Portal Suppression: Dimension changes preserve the current session ID and do NOT re-trigger the greeting.</li>
- *   <li>Milestone Pacing: 60-tick (3-second) post-advancement delay with 6000-tick (5-minute) FIFO cooldown.</li>
+ *   <li>First-World Greeting: Delivered at $t = 160$ ticks (~8 seconds post-join) once ever per install ({@code worldStartGreetingShown}).</li>
+ *   <li>Portal Suppression: Dimension changes preserve the current session ID and do NOT re-trigger prompts.</li>
+ *   <li>Milestone Pacing: 60-tick (3-second) post-advancement delay with 6000-tick (5-minute) FIFO cooldown, persisted in {@code shownMilestones}.</li>
  *   <li>User Sovereignty: All prompts are immediately silenced if {@code showSupportPrompts} is false.</li>
  * </ul>
  */
@@ -98,7 +98,7 @@ public final class ClientPromptManager {
 
         currentSessionId = UUID.randomUUID().toString();
         joinTimer = 0;
-        greetingSent = false;
+        greetingSent = DasikClientConfig.hasShownWorldStartGreeting();
         pacingCooldown = 0;
         PENDING_QUEUE.clear();
         SHOWN_ADVANCEMENTS.clear();
@@ -132,15 +132,19 @@ public final class ClientPromptManager {
             return;
         }
 
-        // 1. World-Start Greeting Timer
-        if (joinTimer < GREETING_DELAY_TICKS) {
-            joinTimer++;
-            if (joinTimer >= GREETING_DELAY_TICKS && !greetingSent) {
+        // 1. World-Start Greeting Timer (once ever per Minecraft install)
+        if (!greetingSent && !DasikClientConfig.hasShownWorldStartGreeting()) {
+            if (joinTimer < GREETING_DELAY_TICKS) {
+                joinTimer++;
+            }
+            if (joinTimer >= GREETING_DELAY_TICKS) {
                 greetingSent = true;
                 if (DasikClientConfig.get().showWorldStartGreeting) {
                     sendWorldStartGreeting(client);
                 }
             }
+        } else if (!greetingSent) {
+            greetingSent = true;
         }
 
         // 2. Decrement pacing cooldown
@@ -161,8 +165,11 @@ public final class ClientPromptManager {
                     head.decrementDelay();
                 } else if (pacingCooldown <= 0) {
                     PENDING_QUEUE.poll();
-                    if (head.getRegistration().isEnabled() && DasikClientConfig.get().showSupportPrompts) {
-                        sendMilestonePrompt(client, head.getRegistration());
+                    PromptRegistration reg = head.getRegistration();
+                    if (reg.isEnabled()
+                            && DasikClientConfig.get().showSupportPrompts
+                            && !DasikClientConfig.hasShownMilestone(reg.advancementId())) {
+                        sendMilestonePrompt(client, reg);
                         pacingCooldown = MILESTONE_PACING_COOLDOWN;
                     }
                 }
@@ -176,6 +183,9 @@ public final class ClientPromptManager {
      */
     public static void onAdvancementCompleted(String advancementId) {
         if (advancementId == null || !DasikClientConfig.get().showSupportPrompts) {
+            return;
+        }
+        if (DasikClientConfig.hasShownMilestone(advancementId)) {
             return;
         }
 
@@ -209,6 +219,7 @@ public final class ClientPromptManager {
                 .append(footer);
 
         client.player.sendSystemMessage(fullMessage);
+        DasikClientConfig.markWorldStartGreetingShown();
     }
 
     /**
@@ -231,6 +242,7 @@ public final class ClientPromptManager {
                 .append(footer);
 
         client.player.sendSystemMessage(fullMessage);
+        DasikClientConfig.markMilestoneShown(reg.advancementId());
     }
 
     @SuppressWarnings("unchecked")
