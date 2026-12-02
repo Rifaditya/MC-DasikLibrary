@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.14.0] - 2026-12-02
+
+### Added
+- **Universal Command Framework v2 (`UniversalCommandRegistry`, `GameRuleCommandBridge`, `BL-DASIK-029`)**:
+  - Added `.withAlias(String)`, `.withHelpBuilder(Function<String, Component>)`, `.withRootHintBuilder(Function<String, Component>)`, `.withCustomStatus(Function<ServerLevel, Component>)`, `.withSuppressBridgeStatusDump(boolean)`, `.withCustomSubcommand(LiteralArgumentBuilder, syntaxSuffix, descriptionFallback)`, and `.buildAll()` with per-literal `activeLiteral` capture across root hints, help sheets, and status query click suggestions.
+  - Added `GameRuleCommandBridge` no-rule convenience overloads (`registerBoolean`, `registerInteger`, `registerDouble`, `registerString`), `.withStrictBounds(boolean)` (rejecting out-of-bounds ints/doubles with `ERROR_PARSE` without mutating state when enabled), `.withKeyNormalizer(UnaryOperator<String>)`, `.registerAlias(alias, canonicalKey)`, and case-insensitive `normalizedIndex` lookups while preserving canonical `getRegisteredKeys()`.
+
+### Fixed
+- **Sibling-Isolated Help Lines & Headless Level Resolution (`UniversalCommandRegistry`)**: Isolated clickable syntax tokens from plain translatable descriptions in `buildHelpLine(...)`, updated root hint hover text to suggest the active literal, and added `resolveLevel(CommandSourceStack)` fallback to `server.overworld()` when `source.getLevel()` is null.
+- **Bounds & Non-Finite Number Guards (`GameRuleCommandBridge`)**: Rejected `min > max` and `NaN` bounds on registration with `IllegalArgumentException`, and rejected `Double.isNaN` / `Double.isInfinite` inputs in `setValue(...)` with `SetResult.errorParse(...)`.
+
 ## [1.13.4] - 2026-12-01
 
 ### Changed

@@ -1,5 +1,10 @@
 # Technical History: DasikLibrary
 
+## Universal Command Framework v2 [BL-DASIK-029] (2026-12-02)
+- **Command Suite Extensibility (`UniversalCommandRegistry`)**: Refactored `build()` into `buildForLiteral(String activeLiteral)` and `buildAll()` supporting deduplicated command aliases (`.withAlias`), custom root-hint/help/status hooks (`.withRootHintBuilder`, `.withHelpBuilder`, `.withCustomStatus`, `.withSuppressBridgeStatusDump`), and custom subcommand help metadata (`CustomSubcommandMeta` nested class).
+- **Component Sibling Isolation & Level Fallback**: Fixed click/hover style bleed in `buildHelpLine(...)` by placing clickable syntax in a dedicated sibling component alongside unstyled `Component.translatableWithFallback(...)`, and added `resolveLevel(CommandSourceStack)` falling back to `server.overworld()` for console/headless command sources.
+- **Bridge Lookup, Strict Bounds & Parity (`GameRuleCommandBridge`)**: Added `normalizedIndex` secondary lookup (`.withKeyNormalizer`, `.registerAlias`), optional `.withStrictBounds(boolean)` non-mutating validation, `min > max` / `NaN` / `Infinity` guards, and the 4 no-rule convenience overloads while preserving `Status` enum ABI, 1-arg `withCustomSubcommand`, `getValue(null, key)`, and canonical `getRegisteredKeys()`.
+
 ## Unified Creator Support Prompt & Client Config Engine [BL-DASIK-022] (2026-11-23)
 - **Server-Safe Prompt Registration API (`DasikPromptRegistry`)**: Added `net.dasik.social.api.prompt.DasikPromptRegistry` allowing downstream mods to register `(modId, displayName, advancementId, enabledSupplier)` milestone triggers in common initialization with zero client-side dependencies.
 - **Client Session & Pacing Lifecycle (`ClientPromptManager`, `DasikLibraryClientMod`)**: Implemented `ClientPlayConnectionEvents` / `ClientTickEvents` lifecycle hooks managing single-session world-start greetings at $t = 160$ ticks (~8s), dimension portal suppression, periodic advancement progress polling, and a 5-minute (6000-tick) global FIFO pacing queue.

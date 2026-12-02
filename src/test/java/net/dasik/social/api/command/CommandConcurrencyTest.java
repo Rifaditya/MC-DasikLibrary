@@ -107,4 +107,48 @@ public class CommandConcurrencyTest {
         assertTrue(completed, "Dispatcher registration threads must complete within timeout");
         assertEquals(0, errorCount.get(), "Concurrent registrations must not throw or deadlock");
     }
+
+    @Test
+    @DisplayName("Pillar 2 Concurrency Load: Concurrent registerAlias, keyNormalizer, getRuleEntry, and setValue")
+    void testConcurrentAliasAndNormalizerReadsAndWrites() throws InterruptedException {
+        GameRuleCommandBridge bridge = new GameRuleCommandBridge()
+                .registerInteger("flock_radius", 32, 1, 128)
+                .registerAlias("fr", "flock_radius")
+                .withKeyNormalizer(s -> s.replace("_", ""));
+
+        int threadCount = 30;
+        ExecutorService executor = Executors.newFixedThreadPool(threadCount);
+        CountDownLatch latch = new CountDownLatch(threadCount);
+        AtomicInteger errorCount = new AtomicInteger(0);
+
+        for (int t = 0; t < threadCount; t++) {
+            final int id = t;
+            executor.submit(() -> {
+                try {
+                    for (int i = 0; i < 200; i++) {
+                        bridge.registerAlias("alias_" + id, "flock_radius");
+                        if (id % 5 == 0) {
+                            bridge.withKeyNormalizer(s -> s.replace("_", "").replace("-", ""));
+                        }
+                        if (bridge.getRuleEntry("fr") == null || bridge.getRuleEntry("flockRadius") == null) {
+                            errorCount.incrementAndGet();
+                        }
+                        GameRuleCommandBridge.SetResult res = bridge.setValue(null, "FR", String.valueOf((i % 100) + 1));
+                        if (res.isError()) {
+                            errorCount.incrementAndGet();
+                        }
+                    }
+                } catch (Exception e) {
+                    errorCount.incrementAndGet();
+                } finally {
+                    latch.countDown();
+                }
+            });
+        }
+
+        boolean completed = latch.await(10, TimeUnit.SECONDS);
+        executor.shutdown();
+        assertTrue(completed, "Concurrent alias/normalizer threads must complete within timeout");
+        assertEquals(0, errorCount.get(), "Zero errors allowed during concurrent alias & normalizer operations");
+    }
 }

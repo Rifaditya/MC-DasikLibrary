@@ -1,7 +1,7 @@
 # 📌 Dasik Library Backlog
 
-<!-- Highest Historical ID: BL-DASIK-028 (Next Ticket Must Start at BL-DASIK-029) -->
-> **Next Available Ticket ID**: `[BL-DASIK-029]`
+<!-- Highest Historical ID: BL-DASIK-029 (Next Ticket Must Start at BL-DASIK-030) -->
+> **Next Available Ticket ID**: `[BL-DASIK-030]`
 
 This file tracks planned features, technical refinements, performance optimizations, and deferred bug fixes for **Dasik Library**.
 
@@ -11,6 +11,7 @@ This file tracks planned features, technical refinements, performance optimizati
 
 | ID | Category | Title | Priority | Target Version | Status | Specification |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [`BL-DASIK-029`](tickets/BL-DASIK-029.md) | `[FEATURE]` | Universal Command Framework v2 (Loader-Safe Dispatcher, Custom Help/Status Hooks, Aliases, Key Normalization & Strict Bounds) | `[HIGH]` | `All Anchors` | `📌 DEFERRED` | [View Ticket](tickets/BL-DASIK-029.md) |
 | [`BL-DASIK-018`](tickets/BL-DASIK-018.md) | `[TECH_DEBT]` | Wiki Audit & Update to Latest Version: MC-DasikLibrary | `[MEDIUM]` | `All Anchors` | `📌 DEFERRED` | [View Ticket](tickets/BL-DASIK-018.md) |
 
 ---

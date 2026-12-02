@@ -8,6 +8,7 @@ This directory contains dedicated atomic ticket files for **Dasik Library** unde
 
 | Ticket ID | Category | Title | Priority | Target Version | Status | File Link |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `[BL-DASIK-029]` | `[FEATURE]` | Universal Command Framework v2 (Loader-Safe Dispatcher, Custom Help/Status Hooks, Aliases, Key Normalization & Strict Bounds) | `[HIGH]` | `All Anchors` | `📌 DEFERRED` | [`BL-DASIK-029.md`](BL-DASIK-029.md) |
 | `[BL-DASIK-028]` | `[REFINEMENT]` | Once-Ever First-World Greeting & Persistent Milestone Deduplication | `[HIGH]` | `All Active Anchors` | `✅ RESOLVED` | [`BL-DASIK-028.md`](BL-DASIK-028.md) |
 | `[BL-DASIK-027]` | `[BUGFIX]` | Replace Deleted BlockState.blocksMotion() in AerialFlockingStrategy for MC 26.3+ Compatibility (GitHub Issue #2) | `[CRITICAL]` | `MC 26.2 / 26.3+ & Parity Anchors` | `✅ RESOLVED` | [`BL-DASIK-027.md`](BL-DASIK-027.md) |
 | `[BL-DASIK-004]` | `[TECH_DEBT]` | Adopt 5-Pillar Testing & Sidedness Verification Harness | `[MEDIUM]` | All Anchors | `✅ RESOLVED` | [`BL-DASIK-004.md`](BL-DASIK-004.md) |

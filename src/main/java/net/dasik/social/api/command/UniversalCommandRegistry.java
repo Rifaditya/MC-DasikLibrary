@@ -8,6 +8,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -46,15 +47,34 @@ public final class UniversalCommandRegistry {
         return new Builder(modId, null);
     }
 
+    private static final class CustomSubcommandMeta {
+        final LiteralArgumentBuilder<CommandSourceStack> subcmd;
+        final String syntaxSuffix;
+        final String descriptionFallback;
+
+        CustomSubcommandMeta(LiteralArgumentBuilder<CommandSourceStack> subcmd, String syntaxSuffix, String descriptionFallback) {
+            this.subcmd = subcmd;
+            this.syntaxSuffix = syntaxSuffix != null ? syntaxSuffix.trim() : "";
+            this.descriptionFallback = (descriptionFallback != null && !descriptionFallback.isBlank())
+                    ? descriptionFallback
+                    : "Custom subcommand";
+        }
+    }
+
     public static class Builder {
         private final String modId;
         private CommandDispatcher<CommandSourceStack> dispatcher;
         private String rootLiteral;
+        private final Set<String> aliases = new LinkedHashSet<>();
         private String modName;
         private GameRuleCommandBridge bridge;
         private Function<ServerLevel, List<String>> statusSupplier;
+        private Function<ServerLevel, Component> customStatusBuilder;
+        private boolean suppressBridgeStatusDump;
+        private Function<String, Component> helpBuilder;
+        private Function<String, Component> rootHintBuilder;
         private Consumer<MinecraftServer> reloadAction;
-        private final List<LiteralArgumentBuilder<CommandSourceStack>> customSubcommands = new ArrayList<>();
+        private final List<CustomSubcommandMeta> customSubcommands = new ArrayList<>();
 
         public Builder(String modId, CommandDispatcher<CommandSourceStack> dispatcher) {
             this.modId = Objects.requireNonNull(modId, "modId cannot be null");
@@ -70,6 +90,17 @@ public final class UniversalCommandRegistry {
 
         public Builder withRootLiteral(String rootLiteral) {
             this.rootLiteral = Objects.requireNonNull(rootLiteral, "rootLiteral cannot be null").toLowerCase(Locale.ROOT);
+            this.aliases.remove(this.rootLiteral);
+            return this;
+        }
+
+        public Builder withAlias(String alias) {
+            if (alias != null) {
+                String normalized = alias.trim().toLowerCase(Locale.ROOT);
+                if (!normalized.isEmpty() && !normalized.equals(this.rootLiteral)) {
+                    this.aliases.add(normalized);
+                }
+            }
             return this;
         }
 
@@ -88,33 +119,72 @@ public final class UniversalCommandRegistry {
             return this;
         }
 
+        public Builder withCustomStatus(Function<ServerLevel, Component> customStatusBuilder) {
+            this.customStatusBuilder = customStatusBuilder;
+            return this;
+        }
+
+        public Builder withSuppressBridgeStatusDump(boolean suppress) {
+            this.suppressBridgeStatusDump = suppress;
+            return this;
+        }
+
+        public Builder withHelpBuilder(Function<String, Component> helpBuilder) {
+            this.helpBuilder = helpBuilder;
+            return this;
+        }
+
+        public Builder withRootHintBuilder(Function<String, Component> rootHintBuilder) {
+            this.rootHintBuilder = rootHintBuilder;
+            return this;
+        }
+
         public Builder withReloadAction(Consumer<MinecraftServer> reloadAction) {
             this.reloadAction = reloadAction;
             return this;
         }
 
         public Builder withCustomSubcommand(LiteralArgumentBuilder<CommandSourceStack> subcmd) {
+            return withCustomSubcommand(subcmd, "", "Custom subcommand");
+        }
+
+        public Builder withCustomSubcommand(LiteralArgumentBuilder<CommandSourceStack> subcmd, String syntaxSuffix, String descriptionFallback) {
             if (subcmd != null) {
-                this.customSubcommands.add(subcmd);
+                this.customSubcommands.add(new CustomSubcommandMeta(subcmd, syntaxSuffix, descriptionFallback));
             }
             return this;
         }
 
         public LiteralArgumentBuilder<CommandSourceStack> build() {
-            LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal(rootLiteral)
+            return buildForLiteral(this.rootLiteral);
+        }
+
+        public List<LiteralArgumentBuilder<CommandSourceStack>> buildAll() {
+            List<LiteralArgumentBuilder<CommandSourceStack>> trees = new ArrayList<>(1 + this.aliases.size());
+            trees.add(buildForLiteral(this.rootLiteral));
+            for (String alias : this.aliases) {
+                if (!alias.equals(this.rootLiteral)) {
+                    trees.add(buildForLiteral(alias));
+                }
+            }
+            return trees;
+        }
+
+        private LiteralArgumentBuilder<CommandSourceStack> buildForLiteral(String activeLiteral) {
+            LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal(activeLiteral)
                     .requires(Commands.hasPermission(Commands.LEVEL_ALL))
-                    .executes(this::executeRoot);
+                    .executes(ctx -> executeRoot(ctx, activeLiteral));
 
             // Help subcommand (LEVEL_ALL)
             LiteralArgumentBuilder<CommandSourceStack> helpNode = Commands.literal("help")
                     .requires(Commands.hasPermission(Commands.LEVEL_ALL))
-                    .executes(this::executeHelp);
+                    .executes(ctx -> executeHelp(ctx, activeLiteral));
             root.then(helpNode);
 
             // Status subcommand (LEVEL_ALL)
             LiteralArgumentBuilder<CommandSourceStack> statusNode = Commands.literal("status")
                     .requires(Commands.hasPermission(Commands.LEVEL_ALL))
-                    .executes(this::executeStatus);
+                    .executes(ctx -> executeStatus(ctx, activeLiteral));
             root.then(statusNode);
 
             // Get subcommand (LEVEL_ALL)
@@ -174,8 +244,8 @@ public final class UniversalCommandRegistry {
             root.then(reloadNode);
 
             // Custom subcommands
-            for (LiteralArgumentBuilder<CommandSourceStack> custom : customSubcommands) {
-                root.then(custom);
+            for (CustomSubcommandMeta meta : customSubcommands) {
+                root.then(meta.subcmd);
             }
 
             return root;
@@ -185,7 +255,15 @@ public final class UniversalCommandRegistry {
             if (this.dispatcher == null) {
                 throw new IllegalStateException("Cannot register command tree without a CommandDispatcher. Call withDispatcher(...) first.");
             }
-            return this.dispatcher.register(build());
+            List<LiteralArgumentBuilder<CommandSourceStack>> trees = buildAll();
+            LiteralCommandNode<CommandSourceStack> primaryNode = null;
+            for (int i = 0; i < trees.size(); i++) {
+                LiteralCommandNode<CommandSourceStack> registered = this.dispatcher.register(trees.get(i));
+                if (i == 0) {
+                    primaryNode = registered;
+                }
+            }
+            return primaryNode;
         }
 
         public LiteralCommandNode<CommandSourceStack> register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -193,37 +271,54 @@ public final class UniversalCommandRegistry {
             return register();
         }
 
-        private int executeRoot(CommandContext<CommandSourceStack> context) {
+        private int executeRoot(CommandContext<CommandSourceStack> context, String activeLiteral) {
             CommandSourceStack source = context.getSource();
+            if (rootHintBuilder != null) {
+                Component customHint = rootHintBuilder.apply(activeLiteral);
+                if (customHint != null) {
+                    source.sendSuccess(() -> customHint, false);
+                    return 1;
+                }
+            }
             source.sendSuccess(() -> CommandFeedbackFormatter.info(modName,
                     Component.literal("Type ")
-                            .append(Component.literal("§f/" + rootLiteral + " help§b")
+                            .append(Component.literal("§f/" + activeLiteral + " help§b")
                                     .withStyle(style -> style
-                                            .withClickEvent(new ClickEvent.SuggestCommand("/" + rootLiteral + " help"))
-                                            .withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to run help")))))
+                                            .withClickEvent(new ClickEvent.SuggestCommand("/" + activeLiteral + " help"))
+                                            .withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to suggest /" + activeLiteral + " help")))))
                             .append(" to view available commands.")), false);
             return 1;
         }
 
-        private int executeHelp(CommandContext<CommandSourceStack> context) {
+        private int executeHelp(CommandContext<CommandSourceStack> context, String activeLiteral) {
             CommandSourceStack source = context.getSource();
+            if (helpBuilder != null) {
+                Component customHelp = helpBuilder.apply(activeLiteral);
+                if (customHelp != null) {
+                    source.sendSuccess(() -> customHelp, false);
+                    return 1;
+                }
+            }
             MutableComponent sheet = Component.literal("§6=== [" + modName + "] Commands Cheat Sheet ===§r\n");
 
-            sheet.append(buildHelpLine("/" + rootLiteral + " help", "dasiklibrary.command.help.desc", "Show this command cheat sheet", "/" + rootLiteral + " help"))
+            sheet.append(buildHelpLine("/" + activeLiteral + " help", "dasiklibrary.command.help.desc", "Show this command cheat sheet", "/" + activeLiteral + " help"))
                     .append("\n")
-                    .append(buildHelpLine("/" + rootLiteral + " status", "dasiklibrary.command.status.desc", "Display current configuration state", "/" + rootLiteral + " status"))
+                    .append(buildHelpLine("/" + activeLiteral + " status", "dasiklibrary.command.status.desc", "Display current configuration state", "/" + activeLiteral + " status"))
                     .append("\n")
-                    .append(buildHelpLine("/" + rootLiteral + " get <key>", "dasiklibrary.command.get.desc", "Query a configuration rule value", "/" + rootLiteral + " get "))
+                    .append(buildHelpLine("/" + activeLiteral + " get <key>", "dasiklibrary.command.get.desc", "Query a configuration rule value", "/" + activeLiteral + " get "))
                     .append("\n")
-                    .append(buildHelpLine("/" + rootLiteral + " set <key> <val>", "dasiklibrary.command.set.desc", "Modify a configuration rule value", "/" + rootLiteral + " set "))
+                    .append(buildHelpLine("/" + activeLiteral + " set <key> <val>", "dasiklibrary.command.set.desc", "Modify a configuration rule value", "/" + activeLiteral + " set "))
                     .append("\n")
-                    .append(buildHelpLine("/" + rootLiteral + " reset", "dasiklibrary.command.reset.desc", "Reset all configuration rules to defaults", "/" + rootLiteral + " reset"))
+                    .append(buildHelpLine("/" + activeLiteral + " reset", "dasiklibrary.command.reset.desc", "Reset all configuration rules to defaults", "/" + activeLiteral + " reset"))
                     .append("\n")
-                    .append(buildHelpLine("/" + rootLiteral + " reload", "dasiklibrary.command.reload.desc", "Reload configuration from disk", "/" + rootLiteral + " reload"));
+                    .append(buildHelpLine("/" + activeLiteral + " reload", "dasiklibrary.command.reload.desc", "Reload configuration from disk", "/" + activeLiteral + " reload"));
 
-            for (LiteralArgumentBuilder<CommandSourceStack> custom : customSubcommands) {
+            for (CustomSubcommandMeta meta : customSubcommands) {
+                String subLiteral = meta.subcmd.getLiteral();
+                String syntax = "/" + activeLiteral + " " + subLiteral + (meta.syntaxSuffix.isEmpty() ? "" : " " + meta.syntaxSuffix);
+                String suggest = "/" + activeLiteral + " " + subLiteral + (meta.syntaxSuffix.isEmpty() ? "" : " ");
                 sheet.append("\n")
-                     .append(buildHelpLine("/" + rootLiteral + " " + custom.getLiteral(), "dasiklibrary.command.custom.desc", "Custom subcommand", "/" + rootLiteral + " " + custom.getLiteral()));
+                        .append(buildHelpLine(syntax, "dasiklibrary.command.custom.desc", meta.descriptionFallback, suggest));
             }
 
             sheet = CommandFeedbackFormatter.appendSupportFooters(sheet);
@@ -233,22 +328,45 @@ public final class UniversalCommandRegistry {
         }
 
         private MutableComponent buildHelpLine(String syntax, String transKey, String fallback, String suggestCmd) {
-            MutableComponent line = Component.literal("§b" + syntax + " §7- ");
-            line.append(Component.translatableWithFallback(transKey, fallback));
-            return line.withStyle(style -> style
-                    .withClickEvent(new ClickEvent.SuggestCommand(suggestCmd))
-                    .withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to suggest " + suggestCmd))));
+            MutableComponent clickableSyntax = Component.literal("§b" + syntax)
+                    .withStyle(style -> style
+                            .withClickEvent(new ClickEvent.SuggestCommand(suggestCmd))
+                            .withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to suggest " + suggestCmd))));
+            return Component.empty()
+                    .append(clickableSyntax)
+                    .append(Component.literal(" §7- "))
+                    .append(Component.translatableWithFallback(transKey, fallback));
         }
 
-        private int executeStatus(CommandContext<CommandSourceStack> context) {
+        private int executeStatus(CommandContext<CommandSourceStack> context, String activeLiteral) {
             CommandSourceStack source = context.getSource();
-            MutableComponent msg = Component.literal("§6=== [" + modName + "] Configuration Status ===§r\n");
-
+            ServerLevel level = resolveLevel(source);
+            MutableComponent msg = null;
             boolean hasContent = false;
+
+            if (customStatusBuilder != null) {
+                try {
+                    Component custom = customStatusBuilder.apply(level);
+                    if (custom != null) {
+                        msg = Component.empty().append(custom);
+                        hasContent = true;
+                    }
+                } catch (Exception e) {
+                    LOGGER.error("Failed to query customStatusBuilder for {}", modName, e);
+                }
+            }
+
+            if (msg == null) {
+                msg = Component.literal("§6=== [" + modName + "] Configuration Status ===§r\n");
+            }
+
             if (statusSupplier != null) {
                 try {
-                    List<String> customLines = statusSupplier.apply(source.getLevel());
+                    List<String> customLines = statusSupplier.apply(level);
                     if (customLines != null && !customLines.isEmpty()) {
+                        if (hasContent && !msg.getString().endsWith("\n")) {
+                            msg.append("\n");
+                        }
                         for (String cl : customLines) {
                             msg.append(Component.literal("§7- §e" + cl + "\n"));
                             hasContent = true;
@@ -259,15 +377,18 @@ public final class UniversalCommandRegistry {
                 }
             }
 
-            if (bridge != null) {
+            if (bridge != null && !suppressBridgeStatusDump) {
                 Set<String> keys = bridge.getRegisteredKeys();
+                if (!keys.isEmpty() && hasContent && !msg.getString().endsWith("\n")) {
+                    msg.append("\n");
+                }
                 for (String key : keys) {
-                    Object val = bridge.getValue(source.getLevel(), key);
+                    Object val = bridge.getValue(level, key);
                     GameRuleCommandBridge.RuleEntry entry = bridge.getRuleEntry(key);
                     Object defVal = entry != null ? entry.getDefaultValue() : "?";
                     msg.append(Component.literal("§7- §f" + key + "§7: §b" + val + " §8(default: " + defVal + ")\n")
                             .withStyle(style -> style
-                                    .withClickEvent(new ClickEvent.SuggestCommand("/" + rootLiteral + " get " + key))
+                                    .withClickEvent(new ClickEvent.SuggestCommand("/" + activeLiteral + " get " + key))
                                     .withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to query " + key)))));
                     hasContent = true;
                 }
@@ -294,7 +415,7 @@ public final class UniversalCommandRegistry {
                 source.sendFailure(CommandFeedbackFormatter.error(modName, "Unknown configuration key '" + key + "'."));
                 return 0;
             }
-            Object val = bridge.getValue(source.getLevel(), key);
+            Object val = bridge.getValue(resolveLevel(source), key);
             source.sendSuccess(() -> CommandFeedbackFormatter.info(modName, "§f" + key + " §7= §b" + val), false);
             return 1;
         }
@@ -307,7 +428,7 @@ public final class UniversalCommandRegistry {
                 source.sendFailure(CommandFeedbackFormatter.error(modName, "No configuration bridge registered."));
                 return 0;
             }
-            GameRuleCommandBridge.SetResult result = bridge.setValue(source.getLevel(), key, val);
+            GameRuleCommandBridge.SetResult result = bridge.setValue(resolveLevel(source), key, val);
             switch (result.getStatus()) {
                 case SUCCESS -> {
                     source.sendSuccess(() -> CommandFeedbackFormatter.success(modName,
@@ -332,9 +453,27 @@ public final class UniversalCommandRegistry {
                 source.sendFailure(CommandFeedbackFormatter.error(modName, "No configuration bridge registered."));
                 return 0;
             }
-            bridge.resetToDefaults(source.getLevel());
+            bridge.resetToDefaults(resolveLevel(source));
             source.sendSuccess(() -> CommandFeedbackFormatter.success(modName, "Reset all configuration settings to default values."), true);
             return 1;
+        }
+
+        private static ServerLevel resolveLevel(CommandSourceStack source) {
+            if (source == null) {
+                return null;
+            }
+            ServerLevel level = source.getLevel();
+            if (level != null) {
+                return level;
+            }
+            MinecraftServer server = source.getServer();
+            if (server != null) {
+                try {
+                    return server.overworld();
+                } catch (Exception ignored) {
+                }
+            }
+            return null;
         }
 
         private int executeReload(CommandContext<CommandSourceStack> context) {

@@ -5,6 +5,7 @@ Open this file in your editor and change `[ ]` to `[x]` when you publish a versi
 
 ## 🚀 Published & Backlog Queue
 
+- [ ] **1.14.0** - **Universal Command Framework v2 (BL-DASIK-029):** Added `.withAlias`, custom help/root-hint/status/suppression hooks, custom subcommand help metadata, sibling-isolated help lines, `resolveLevel` overworld fallback, `GameRuleCommandBridge` `.withStrictBounds`, `.withKeyNormalizer`, `.registerAlias`, `min > max` / `NaN` / `Infinity` guards, and 4 no-rule convenience overloads.
 - [ ] **1.13.4** - **Once-Ever First-World Greeting & Persistent Milestone Deduplication (BL-DASIK-028):** Persisted `worldStartGreetingShown` and `shownMilestones` in `config/dasik_library_client.json` so the welcome greeting fires once ever per install and earned milestone prompts never re-trigger on reload.
 - [ ] **1.13.3** - **MC 26.3+ AerialFlockingStrategy Collision Fix (BL-DASIK-027):** Replaced removed `BlockState.blocksMotion()` calls with `!getCollisionShape(...).isEmpty()` and added ASM bytecode + behavioral verification *(Reported by @D3M0NQTR on GitHub Issue #2)*.
 - [ ] **1.13.2** - **Unified Creator Support Prompt & Client Config Engine (BL-DASIK-022):** Added `DasikPromptRegistry`, `ClientPromptManager` (8s world-start greeting with portal spam suppression + 3s/5m FIFO milestone prompt queue), `DasikClientConfig` (`config/dasik_library_client.json`), and YACL `Show Support Prompts in Chat` opt-out toggle in `ClientSupportScreenHelper` / `UniversalConfigScreen`.

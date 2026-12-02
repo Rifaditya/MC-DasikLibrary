@@ -265,4 +265,36 @@ public class DasikLibraryCommandTest {
         assertEquals(1, resetRes, "Reset execution must return 1");
         assertEquals(32, bridge.getValue(null, "flock_radius"), "Reset must restore default value 32");
     }
+
+    @Test
+    @DisplayName("Pillar 3 Execution: Alias suite dispatch, custom status + bridge dump, and strict bounds error path")
+    void testAliasDispatchAndV2Features() throws Exception {
+        GameRuleCommandBridge bridge = new GameRuleCommandBridge()
+                .withStrictBounds(true)
+                .registerInteger("flock_radius", 32, 1, 128)
+                .registerAlias("fr", "flock_radius");
+
+        CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
+        UniversalCommandRegistry.builder("dasiklib", dispatcher)
+                .withModName("Dasik Library")
+                .withAlias("dl")
+                .withBridge(bridge)
+                .withCustomStatus(level -> Component.literal("§6[Header]§r Custom Summary"))
+                .register();
+
+        RecordingCommandSource opSink = new RecordingCommandSource();
+        CommandSourceStack op = createSource(true, opSink);
+
+        assertEquals(1, dispatcher.execute("dl status", op));
+        String statusText = opSink.messages.get(0).getString();
+        assertTrue(statusText.contains("Custom Summary"));
+        assertTrue(statusText.contains("flock_radius"), "Bridge dump must still append when suppressBridgeStatusDump is false");
+
+        assertEquals(1, dispatcher.execute("dl get fr", op));
+        assertTrue(opSink.messages.get(1).getString().contains("32"));
+
+        // Strict bounds rejection returns 0
+        assertEquals(0, dispatcher.execute("dl set fr 999", op));
+        assertEquals(32, bridge.getValue(null, "flock_radius"));
+    }
 }

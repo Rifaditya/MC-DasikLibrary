@@ -5,10 +5,12 @@ import java.math.BigInteger;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 import net.dasik.social.api.annotation.DasikApiStatus;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -155,33 +157,171 @@ public class GameRuleCommandBridge {
     }
 
     private final Map<String, RuleEntry> rules = new ConcurrentHashMap<>();
+    private final Object indexLock = new Object();
+    private volatile Map<String, String> normalizedIndex = new ConcurrentHashMap<>();
+    private final Map<String, String> explicitAliases = new ConcurrentHashMap<>();
+    private volatile UnaryOperator<String> keyNormalizer;
+    private volatile boolean strictBounds = false;
     private Consumer<MinecraftServer> saveCallback;
 
     public GameRuleCommandBridge() {
     }
 
-    public GameRuleCommandBridge registerBoolean(String key, GameRule<Boolean> rule, boolean defaultValue) {
-        rules.put(key, new RuleEntry(key, Type.BOOLEAN, rule, defaultValue, 0.0, 1.0));
+    public GameRuleCommandBridge withStrictBounds(boolean strictBounds) {
+        this.strictBounds = strictBounds;
         return this;
+    }
+
+    public GameRuleCommandBridge withKeyNormalizer(UnaryOperator<String> normalizer) {
+        synchronized (indexLock) {
+            this.keyNormalizer = normalizer;
+            rebuildNormalizedIndex();
+        }
+        return this;
+    }
+
+    public GameRuleCommandBridge registerAlias(String alias, String canonicalKey) {
+        if (alias != null && !alias.isBlank() && canonicalKey != null && !canonicalKey.isBlank()) {
+            synchronized (indexLock) {
+                String trimmedCanonical = canonicalKey.trim();
+                String lowerAlias = alias.trim().toLowerCase(Locale.ROOT);
+                explicitAliases.put(lowerAlias, trimmedCanonical);
+                normalizedIndex.put(lowerAlias, trimmedCanonical);
+                String customNormalized = normalizeRaw(alias);
+                if (customNormalized != null && !customNormalized.isEmpty()) {
+                    explicitAliases.put(customNormalized, trimmedCanonical);
+                    normalizedIndex.put(customNormalized, trimmedCanonical);
+                }
+            }
+        }
+        return this;
+    }
+
+    public GameRuleCommandBridge registerBoolean(String key, boolean defaultValue) {
+        return registerBoolean(key, null, defaultValue);
+    }
+
+    public GameRuleCommandBridge registerBoolean(String key, GameRule<Boolean> rule, boolean defaultValue) {
+        Objects.requireNonNull(key, "key cannot be null");
+        rules.put(key, new RuleEntry(key, Type.BOOLEAN, rule, defaultValue, 0.0, 1.0));
+        indexKey(key);
+        return this;
+    }
+
+    public GameRuleCommandBridge registerInteger(String key, int defaultValue, int min, int max) {
+        return registerInteger(key, null, defaultValue, min, max);
     }
 
     public GameRuleCommandBridge registerInteger(String key, GameRule<Integer> rule, int defaultValue, int min, int max) {
+        Objects.requireNonNull(key, "key cannot be null");
+        if (min > max) {
+            throw new IllegalArgumentException("min (" + min + ") cannot exceed max (" + max + ") for key '" + key + "'");
+        }
         rules.put(key, new RuleEntry(key, Type.INTEGER, rule, defaultValue, min, max));
+        indexKey(key);
         return this;
+    }
+
+    public GameRuleCommandBridge registerDouble(String key, double defaultValue, double min, double max) {
+        return registerDouble(key, null, defaultValue, min, max);
     }
 
     public GameRuleCommandBridge registerDouble(String key, GameRule<?> rule, double defaultValue, double min, double max) {
+        Objects.requireNonNull(key, "key cannot be null");
+        if (Double.isNaN(min) || Double.isNaN(max) || min > max) {
+            throw new IllegalArgumentException("Invalid bounds [" + min + ", " + max + "] for key '" + key + "'");
+        }
         rules.put(key, new RuleEntry(key, Type.DOUBLE, rule, defaultValue, min, max));
+        indexKey(key);
         return this;
     }
 
+    public GameRuleCommandBridge registerString(String key, String defaultValue) {
+        return registerString(key, null, defaultValue);
+    }
+
     public GameRuleCommandBridge registerString(String key, GameRule<?> rule, String defaultValue) {
+        Objects.requireNonNull(key, "key cannot be null");
         rules.put(key, new RuleEntry(key, Type.STRING, rule, defaultValue, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY));
+        indexKey(key);
         return this;
     }
 
     public RuleEntry getRuleEntry(String key) {
-        return rules.get(key);
+        return resolveRuleEntry(key);
+    }
+
+    private RuleEntry resolveRuleEntry(String key) {
+        if (key == null) {
+            return null;
+        }
+        RuleEntry exact = rules.get(key);
+        if (exact != null) {
+            return exact;
+        }
+        String trimmed = key.trim();
+        exact = rules.get(trimmed);
+        if (exact != null) {
+            return exact;
+        }
+        Map<String, String> index = this.normalizedIndex;
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        String mapped = index.get(lower);
+        if (mapped == null) {
+            String normalized = normalizeRaw(trimmed);
+            if (normalized != null) {
+                mapped = index.get(normalized);
+            }
+        }
+        return mapped != null ? rules.get(mapped) : null;
+    }
+
+    private void indexKey(String canonicalKey) {
+        synchronized (indexLock) {
+            indexKeyInto(this.normalizedIndex, canonicalKey);
+        }
+    }
+
+    private void indexKeyInto(Map<String, String> target, String canonicalKey) {
+        String trimmed = canonicalKey.trim();
+        target.put(trimmed.toLowerCase(Locale.ROOT), canonicalKey);
+        String normalized = normalizeRaw(trimmed);
+        if (normalized != null && !normalized.isEmpty()) {
+            target.put(normalized, canonicalKey);
+        }
+    }
+
+    private void rebuildNormalizedIndex() {
+        synchronized (indexLock) {
+            Map<String, String> rebuilt = new ConcurrentHashMap<>();
+            for (String canonicalKey : rules.keySet()) {
+                indexKeyInto(rebuilt, canonicalKey);
+            }
+            for (Map.Entry<String, String> aliasEntry : explicitAliases.entrySet()) {
+                rebuilt.put(aliasEntry.getKey(), aliasEntry.getValue());
+                String normalizedAlias = normalizeRaw(aliasEntry.getKey());
+                if (normalizedAlias != null && !normalizedAlias.isEmpty()) {
+                    rebuilt.put(normalizedAlias, aliasEntry.getValue());
+                }
+            }
+            this.normalizedIndex = rebuilt;
+        }
+    }
+
+    private String normalizeRaw(String key) {
+        if (key == null) {
+            return null;
+        }
+        String trimmed = key.trim();
+        UnaryOperator<String> normalizer = this.keyNormalizer;
+        String processed = trimmed;
+        if (normalizer != null) {
+            String applied = normalizer.apply(trimmed);
+            if (applied != null) {
+                processed = applied.trim();
+            }
+        }
+        return processed.toLowerCase(Locale.ROOT);
     }
 
     public Set<String> getRegisteredKeys() {
@@ -189,7 +329,7 @@ public class GameRuleCommandBridge {
     }
 
     public Object getValue(ServerLevel level, String key) {
-        RuleEntry entry = rules.get(key);
+        RuleEntry entry = resolveRuleEntry(key);
         if (entry == null) {
             return null;
         }
@@ -228,7 +368,7 @@ public class GameRuleCommandBridge {
     }
 
     public SetResult setValue(ServerLevel level, String key, String rawValue) {
-        RuleEntry entry = rules.get(key);
+        RuleEntry entry = resolveRuleEntry(key);
         if (entry == null) {
             return SetResult.errorNotFound(key);
         }
@@ -271,6 +411,10 @@ public class GameRuleCommandBridge {
                 BigInteger bigMax = BigInteger.valueOf(max);
 
                 if (parsedBig.compareTo(bigMax) > 0) {
+                    if (this.strictBounds) {
+                        return SetResult.errorParse(rawValue,
+                                "Value " + rawValue + " exceeds maximum bound (" + max + "). Allowed range is [" + min + ", " + max + "].");
+                    }
                     entry.setCurrentValue(max);
                     if (level != null && entry.getRule() != null) {
                         syncGameRule(level, entry.getRule(), max);
@@ -279,6 +423,10 @@ public class GameRuleCommandBridge {
                     return SetResult.saturatedWarning(max,
                             "Value " + rawValue + " exceeds maximum bound (" + max + "). Saturated to " + max + ".");
                 } else if (parsedBig.compareTo(bigMin) < 0) {
+                    if (this.strictBounds) {
+                        return SetResult.errorParse(rawValue,
+                                "Value " + rawValue + " is below minimum bound (" + min + "). Allowed range is [" + min + ", " + max + "].");
+                    }
                     entry.setCurrentValue(min);
                     if (level != null && entry.getRule() != null) {
                         syncGameRule(level, entry.getRule(), min);
@@ -305,14 +453,18 @@ public class GameRuleCommandBridge {
                     return SetResult.errorParse(rawValue, "Not a valid decimal number.");
                 }
 
-                if (Double.isNaN(parsed)) {
-                    return SetResult.errorParse(rawValue, "Value cannot be NaN.");
+                if (Double.isNaN(parsed) || Double.isInfinite(parsed)) {
+                    return SetResult.errorParse(rawValue, "Value must be a finite number.");
                 }
 
                 double min = entry.getMin();
                 double max = entry.getMax();
 
                 if (parsed > max) {
+                    if (this.strictBounds) {
+                        return SetResult.errorParse(rawValue,
+                                "Value " + rawValue + " exceeds maximum bound (" + max + "). Allowed range is [" + min + ", " + max + "].");
+                    }
                     entry.setCurrentValue(max);
                     if (level != null && entry.getRule() != null) {
                         syncGameRule(level, entry.getRule(), max);
@@ -321,6 +473,10 @@ public class GameRuleCommandBridge {
                     return SetResult.saturatedWarning(max,
                             "Value " + rawValue + " exceeds maximum bound (" + max + "). Saturated to " + max + ".");
                 } else if (parsed < min) {
+                    if (this.strictBounds) {
+                        return SetResult.errorParse(rawValue,
+                                "Value " + rawValue + " is below minimum bound (" + min + "). Allowed range is [" + min + ", " + max + "].");
+                    }
                     entry.setCurrentValue(min);
                     if (level != null && entry.getRule() != null) {
                         syncGameRule(level, entry.getRule(), min);

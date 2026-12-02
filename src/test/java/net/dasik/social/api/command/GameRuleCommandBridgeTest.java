@@ -2,7 +2,9 @@
 package net.dasik.social.api.command;
 
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -142,5 +144,100 @@ public class GameRuleCommandBridgeTest {
         assertEquals(GameRuleCommandBridge.Status.ERROR_NOT_FOUND, res.getStatus());
         assertTrue(res.isError());
         assertNull(bridge.getValue(null, "nonexistent"));
+    }
+
+    @Test
+    @DisplayName("Verify 4 no-rule convenience overloads and null-level cached reads (True Sleep contract)")
+    void testNoRuleOverloadsAndNullLevelCachedReads() {
+        GameRuleCommandBridge bridge = new GameRuleCommandBridge()
+                .registerBoolean("sleep_voting", true)
+                .registerInteger("sleep_percent", 50, 1, 100)
+                .registerDouble("time_multiplier", 2.0, 0.5, 10.0)
+                .registerString("sleep_mode", "daylight");
+
+        assertEquals(true, bridge.getValue(null, "sleep_voting"));
+        assertEquals(50, bridge.getValue(null, "sleep_percent"));
+        assertEquals(2.0, bridge.getValue(null, "time_multiplier"));
+        assertEquals("daylight", bridge.getValue(null, "sleep_mode"));
+
+        assertEquals(GameRuleCommandBridge.Status.SUCCESS, bridge.setValue(null, "sleep_percent", "75").getStatus());
+        assertEquals(75, bridge.getValue(null, "sleep_percent"));
+    }
+
+    @Test
+    @DisplayName("Pillar 1 Validation: Reject min > max, NaN bounds, and Infinity/NaN parsed doubles")
+    void testBoundsValidationAndInfinityRejection() {
+        GameRuleCommandBridge bridge = new GameRuleCommandBridge();
+        assertThrows(IllegalArgumentException.class, () -> bridge.registerInteger("bad_int", 5, 10, 1));
+        assertThrows(IllegalArgumentException.class, () -> bridge.registerDouble("bad_dbl", 1.0, 5.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> bridge.registerDouble("nan_min", 1.0, Double.NaN, 5.0));
+        assertThrows(IllegalArgumentException.class, () -> bridge.registerDouble("nan_max", 1.0, 0.0, Double.NaN));
+
+        bridge.registerDouble("rate", 1.5, 0.5, 5.0);
+        for (String bad : new String[]{"NaN", "Infinity", "-Infinity", "  +Infinity  "}) {
+            GameRuleCommandBridge.SetResult res = bridge.setValue(null, "rate", bad);
+            assertEquals(GameRuleCommandBridge.Status.ERROR_PARSE, res.getStatus(), "Expected ERROR_PARSE for " + bad);
+            assertEquals(1.5, (double) bridge.getValue(null, "rate"), 1e-9, "Value must remain unchanged on parse error");
+        }
+    }
+
+    @Test
+    @DisplayName("Verify strictBounds(true) rejects out-of-bounds ints/doubles without mutating state or saving")
+    void testStrictBoundsToggle() {
+        AtomicInteger saveCalls = new AtomicInteger(0);
+        GameRuleCommandBridge bridge = new GameRuleCommandBridge()
+                .withStrictBounds(true)
+                .registerInteger("limit", 10, 1, 20)
+                .registerDouble("scale", 1.0, 0.25, 4.0);
+        bridge.setSaveCallback(server -> saveCalls.incrementAndGet());
+
+        // Strict integer out-of-bounds
+        GameRuleCommandBridge.SetResult intHigh = bridge.setValue(null, "limit", "999");
+        assertEquals(GameRuleCommandBridge.Status.ERROR_PARSE, intHigh.getStatus());
+        assertEquals(10, bridge.getValue(null, "limit"));
+
+        GameRuleCommandBridge.SetResult intLow = bridge.setValue(null, "limit", "0");
+        assertEquals(GameRuleCommandBridge.Status.ERROR_PARSE, intLow.getStatus());
+        assertEquals(10, bridge.getValue(null, "limit"));
+
+        // Strict double out-of-bounds
+        GameRuleCommandBridge.SetResult dblHigh = bridge.setValue(null, "scale", "9.5");
+        assertEquals(GameRuleCommandBridge.Status.ERROR_PARSE, dblHigh.getStatus());
+        assertEquals(1.0, (double) bridge.getValue(null, "scale"), 1e-9);
+
+        assertEquals(0, saveCalls.get(), "Strict bounds rejection must not invoke save callback");
+
+        // Toggle back to saturation mode
+        bridge.withStrictBounds(false);
+        GameRuleCommandBridge.SetResult saturated = bridge.setValue(null, "limit", "999");
+        assertEquals(GameRuleCommandBridge.Status.SATURATED_WARNING, saturated.getStatus());
+        assertEquals(20, bridge.getValue(null, "limit"));
+        assertEquals(1, saveCalls.get());
+    }
+
+    @Test
+    @DisplayName("Verify keyNormalizer and registerAlias resolve lookups while preserving canonical keys (Keep Gear contract)")
+    void testKeyNormalizerAndAliasLookup() {
+        GameRuleCommandBridge bridge = new GameRuleCommandBridge()
+                .registerBoolean("preserveArmor", true)
+                .registerInteger("flock_radius", 32, 1, 128)
+                .registerAlias("pa", "preserveArmor")
+                .withKeyNormalizer(s -> s.replace("_", "").replace("-", ""));
+
+        // Canonical keys preserved cleanly
+        assertEquals(Set.of("flock_radius", "preserveArmor"), bridge.getRegisteredKeys());
+
+        // Case-insensitive, trimmed, normalized, and alias lookups resolve
+        assertNotNull(bridge.getRuleEntry("preserveArmor"));
+        assertNotNull(bridge.getRuleEntry("preservearmor"));
+        assertNotNull(bridge.getRuleEntry("  PA  "));
+        assertNotNull(bridge.getRuleEntry("flockRadius"));
+        assertNotNull(bridge.getRuleEntry("flock-radius"));
+
+        assertEquals(GameRuleCommandBridge.Status.SUCCESS, bridge.setValue(null, "PA", "false").getStatus());
+        assertEquals(false, bridge.getValue(null, "preserveArmor"));
+
+        assertEquals(GameRuleCommandBridge.Status.SUCCESS, bridge.setValue(null, "flock-radius", "64").getStatus());
+        assertEquals(64, bridge.getValue(null, "flock_radius"));
     }
 }
