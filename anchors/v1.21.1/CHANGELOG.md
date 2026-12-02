@@ -2,13 +2,16 @@
 
 All notable player-facing and developer changes for the 1.21.1 anchor are documented here.
 
-## [1.4.6+1.21.1] - 2026-12-01
+## [1.5.0+1.21.1] - 2026-12-02
 
-### Changed
-- **Once-Ever First-World Greeting (`ClientPromptManager`, `DasikClientConfig`)**: Persisted `worldStartGreetingShown` in `config/dasik_library_client.json` so the 8-second creator welcome greeting fires only once ever per Minecraft install instead of repeating on every world join or reconnect.
+### Added
+- **Universal Command Framework v2 (`UniversalCommandRegistry`, `GameRuleCommandBridge`, `BL-DASIK-029`)**:
+  - Added `.withAlias(String)`, `.withHelpBuilder(Function<String, Component>)`, `.withRootHintBuilder(Function<String, Component>)`, `.withCustomStatus(Function<ServerLevel, Component>)`, `.withSuppressBridgeStatusDump(boolean)`, `.withCustomSubcommand(LiteralArgumentBuilder, syntaxSuffix, descriptionFallback)`, and `.buildAll()` with per-literal `activeLiteral` capture across root hints, help sheets, and status query click suggestions.
+  - Added `GameRuleCommandBridge` `.withStrictBounds(boolean)`, `.withKeyNormalizer(UnaryOperator<String>)`, `.registerAlias(alias, canonicalKey)`, and thread-safe `normalizedIndex` lookups while preserving canonical `getRegisteredKeys()`.
 
 ### Fixed
-- **Persistent Milestone Prompt Deduplication (`ClientPromptManager`, `DasikClientConfig`)**: Added persistent `shownMilestones` tracking in `config/dasik_library_client.json` with null-safe legacy deserialization, preventing already-earned milestone prompts from re-triggering on save reload or server reconnect.
+- **Multi-Loader Sidedness & Entrypoints (`ModCommandDispatcher`, `DasikLibraryFabric`, `DasikLibraryMod`)**: Removed `net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback` from `common/` `ModCommandDispatcher`, wired Fabric command registration explicitly in `DasikLibraryFabric`, and called `ModCommandDispatcher.init()` inside `DasikLibraryMod.init()`.
+- **Sibling-Isolated Help Lines, Level Resolution & Bounds Guards (`UniversalCommandRegistry`, `GameRuleCommandBridge`)**: Isolated clickable syntax tokens from plain translatable descriptions, added `resolveLevel(CommandSourceStack)` overworld fallback, and rejected `min > max` / `NaN` / `Infinity` bounds inputs.
 
 ## [1.4.5+1.21.1] - 2026-11-23
 

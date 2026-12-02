@@ -2,12 +2,14 @@
 
 All notable changes to the Minecraft 26.1.2 version of Dasik Library are documented in this file.
 
-## [1.13.4+26.1.2] - 2026-12-01
-### Changed
-- **Once-Ever First-World Greeting (`ClientPromptManager`, `DasikClientConfig`)**: Persisted `worldStartGreetingShown` in `config/dasik_library_client.json` so the 8-second creator welcome greeting fires only once ever per Minecraft install instead of repeating on every world join or reconnect.
+## [1.14.0+26.1.2] - 2026-12-02
+### Added
+- **Universal Command Framework v2 (`UniversalCommandRegistry`, `GameRuleCommandBridge`, `BL-DASIK-029`)**:
+  - Added `.withAlias(String)`, `.withHelpBuilder(Function<String, Component>)`, `.withRootHintBuilder(Function<String, Component>)`, `.withCustomStatus(Function<ServerLevel, Component>)`, `.withSuppressBridgeStatusDump(boolean)`, `.withCustomSubcommand(LiteralArgumentBuilder, syntaxSuffix, descriptionFallback)`, and `.buildAll()` with per-literal `activeLiteral` capture across root hints, help sheets, and status query click suggestions.
+  - Added `GameRuleCommandBridge` no-rule convenience overloads (`registerBoolean`, `registerInteger`, `registerDouble`, `registerString`), `.withStrictBounds(boolean)`, `.withKeyNormalizer(UnaryOperator<String>)`, `.registerAlias(alias, canonicalKey)`, and case-insensitive `normalizedIndex` lookups while preserving canonical `getRegisteredKeys()`.
 
 ### Fixed
-- **Persistent Milestone Prompt Deduplication (`ClientPromptManager`, `DasikClientConfig`)**: Added persistent `shownMilestones` tracking in `config/dasik_library_client.json` with null-safe legacy deserialization, preventing already-earned milestone prompts from re-triggering on save reload or server reconnect.
+- **Sibling-Isolated Help Lines, Level Resolution & Bounds Guards (`UniversalCommandRegistry`, `GameRuleCommandBridge`, `ModCommandDispatcher`)**: Isolated clickable syntax tokens from plain translatable descriptions, added `resolveLevel(CommandSourceStack)` overworld fallback, rejected `min > max` / `NaN` / `Infinity` bounds inputs, and updated `ModCommandDispatcher` multi-loader javadoc.
 
 ## [1.13.3+26.1.2] - 2026-11-26
 ### Fixed

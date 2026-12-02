@@ -4,6 +4,7 @@ This file tracks release builds for the Minecraft 1.20.1 anchor.
 
 ## 🚀 Release Queue
 
+- [ ] **1.5.0+1.20.1** - Universal Command Framework v2 (BL-DASIK-029)
 - [ ] **1.4.8+1.20.1** - Once-Ever First-World Greeting & Persistent Milestone Deduplication (BL-DASIK-028)
 - [ ] **1.4.7+1.20.1** - Unified Creator Support Prompt & Client Config Engine (BL-DASIK-022)
 - [ ] **1.4.6+1.20.1** - ConfirmLinkScreen URI Validation & Safe Screen Narrowing (BL-DASIK-023)

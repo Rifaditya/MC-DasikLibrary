@@ -2,13 +2,15 @@
 
 All notable player-facing and developer changes for the 1.21.11 anchor are documented here.
 
-## [1.4.5+1.21.11] - 2026-12-01
+## [1.5.0+1.21.11] - 2026-12-02
 
-### Changed
-- **Once-Ever First-World Greeting (`ClientPromptManager`, `DasikClientConfig`)**: Persisted `worldStartGreetingShown` in `config/dasik_library_client.json` so the 8-second creator welcome greeting fires only once ever per Minecraft install instead of repeating on every world join or reconnect.
+### Added
+- **Universal Command Framework v2 (`UniversalCommandRegistry`, `GameRuleCommandBridge`, `BL-DASIK-029`)**:
+  - Added `.withAlias(String)`, `.withHelpBuilder(Function<String, Component>)`, `.withRootHintBuilder(Function<String, Component>)`, `.withCustomStatus(Function<ServerLevel, Component>)`, `.withSuppressBridgeStatusDump(boolean)`, `.withCustomSubcommand(LiteralArgumentBuilder, syntaxSuffix, descriptionFallback)`, and `.buildAll()` with per-literal `activeLiteral` capture across root hints, help sheets, and status query click suggestions.
+  - Added `GameRuleCommandBridge` no-rule convenience overloads (`registerBoolean`, `registerInteger`, `registerDouble`, `registerString`), `.withStrictBounds(boolean)`, `.withKeyNormalizer(UnaryOperator<String>)`, `.registerAlias(alias, canonicalKey)`, and thread-safe `normalizedIndex` lookups while preserving canonical `getRegisteredKeys()`.
 
 ### Fixed
-- **Persistent Milestone Prompt Deduplication (`ClientPromptManager`, `DasikClientConfig`)**: Added persistent `shownMilestones` tracking in `config/dasik_library_client.json` with null-safe legacy deserialization, preventing already-earned milestone prompts from re-triggering on save reload or server reconnect.
+- **Sibling-Isolated Help Lines, Level Resolution, Entrypoint Init & Bounds Guards (`UniversalCommandRegistry`, `GameRuleCommandBridge`, `DasikLibraryMod`)**: Isolated clickable syntax tokens from plain translatable descriptions, added `resolveLevel(CommandSourceStack)` overworld fallback, rejected `min > max` / `NaN` / `Infinity` bounds inputs, and wired `ModCommandDispatcher.init()` inside `DasikLibraryMod.init()`.
 
 ## [1.4.4+1.21.11] - 2026-11-23
 

@@ -5,7 +5,7 @@
 - **Priority**: `[HIGH]`
 - **Target Version**: `All Anchors` (`26.x`: `1.14.0`, `26.1.2`: `1.14.0+26.1.2`, `1.21.11`: `1.5.0+1.21.11`, `1.21.1`: `1.5.0+1.21.1`, `1.20.1`: `1.5.0+1.20.1`)
 - **Scope**: `net.dasik.social.api.command.*` & Multi-Loader Entrypoints
-- **Status**: `📌 DEFERRED`
+- **Status**: `✅ RESOLVED` (Step 1/2/3 Completed `2026-12-02`)
 - **Grilling Status**: `✅ PASSED` (Stage 1 Mode 1 + Stage 3 Plan QA Verified)
 - **Downstream Unblocks**: [`BL-BD-023`](file:///e:/Minecraft%20Project/Vanilla%20Outsider%20Collections/Better%20Dogs%20all%20version/tickets/BL-BD-023.md)
 
@@ -94,8 +94,36 @@
 
 ## 🏁 6. 5-Pillar Verification Checklist
 
-- [ ] **Pillar 1 (Chaos Fuzzing)**: Rejects `Double.NaN` / `Double.POSITIVE_INFINITY` / `Double.NEGATIVE_INFINITY` and `min > max` / `NaN` bounds; fuzzes normalizer + strict/saturated toggle without throws.
-- [ ] **Pillar 2 (Concurrency Load)**: Multi-threaded `registerAlias`, `withKeyNormalizer`, `getRuleEntry`, `setValue`, and `ModCommandDispatcher.registerSuite` calls remain race-free (`CommandConcurrencyTest`).
-- [ ] **Pillar 3 (Brigadier AST & Sibling Isolation)**: Verifies `.withAlias(...)` builds independent root + subcommand nodes, `buildHelpLine()` isolates click syntax from plain description leaf, and `withHelpBuilder` / `withCustomStatus` / `withSuppressBridgeStatusDump` / `withCustomSubcommand(..., syntax, desc)` dispatch properly.
-- [ ] **Pillar 4 (Headless / In-Engine)**: Verifies `resolveLevel` falls back cleanly, strict bounds return `0` without mutation, `True Sleep` `getValue(null, key)` still reads cached state, and `DasikLibraryCommandTest` passes across all 5 anchors.
-- [ ] **Pillar 5 (Sidedness & Hygiene Contract)**: 0 Fabric/client imports in multi-loader `common/` command classes (`CommandRegistrationCallback` verified absent from `1.20.1` & `1.21.1` `common/` + `-neoforge.jar` bytecode), valid GPLv3 headers + `@DasikApiStatus.Public` on every command `.java` file, and `verify_vanilla_join.py --path "E:\Minecraft Project\MC-DasikLibrary" --include-dasik-lib` PASS.
+- [x] **Pillar 1 (Chaos Fuzzing)**: Rejects `Double.NaN` / `Double.POSITIVE_INFINITY` / `Double.NEGATIVE_INFINITY` and `min > max` / `NaN` bounds; fuzzes normalizer + strict/saturated toggle without throws.
+- [x] **Pillar 2 (Concurrency Load)**: Multi-threaded `registerAlias`, `withKeyNormalizer`, `getRuleEntry`, `setValue`, and `ModCommandDispatcher.registerSuite` calls remain race-free (`CommandConcurrencyTest`).
+- [x] **Pillar 3 (Brigadier AST & Sibling Isolation)**: Verifies `.withAlias(...)` builds independent root + subcommand nodes, `buildHelpLine()` isolates click syntax from plain description leaf, and `withHelpBuilder` / `withCustomStatus` / `withSuppressBridgeStatusDump` / `withCustomSubcommand(..., syntax, desc)` dispatch properly.
+- [x] **Pillar 4 (Headless / In-Engine)**: Verifies `resolveLevel` falls back cleanly, strict bounds return `0` without mutation, `True Sleep` `getValue(null, key)` still reads cached state, and `DasikLibraryCommandTest` passes across all 5 anchors.
+- [x] **Pillar 5 (Sidedness & Hygiene Contract)**: 0 Fabric/client imports in multi-loader `common/` command classes (`CommandRegistrationCallback` verified absent from `1.20.1` & `1.21.1` `common/` + `-neoforge.jar` bytecode), valid GPLv3 headers + `@DasikApiStatus.Public` on every command `.java` file, and `verify_vanilla_join.py --path "E:\Minecraft Project\MC-DasikLibrary" --include-dasik-lib` PASS (`0` Critical, `0` Warnings).
+
+---
+
+## ✅ 7. Verification Evidence & Release Artifacts (Steps 1–3)
+
+### Automated Test Suites (Step 1/2)
+- **`26.x` (`MC-DasikLibrary`)**: `29` suites, `150` tests (`0` failures, `0` errors, `0` skipped)
+- **`26.1.2` (`:common:test`)**: `27` suites, `130` tests (`0` failures, `0` errors, `0` skipped)
+- **`1.21.11` (`:common:test`)**: `25` suites, `119` tests (`0` failures, `0` errors, `0` skipped)
+- **`1.21.1` (`:common:test`)**: `26` suites, `123` tests (`0` failures, `0` errors, `0` skipped)
+- **`1.20.1` (`:common:test`)**: `26` suites, `123` tests (`0` failures, `0` errors, `0` skipped)
+
+### Audits & Distribution (Step 3)
+- **`verify_vanilla_join.py --path "E:\Minecraft Project\MC-DasikLibrary" --include-dasik-lib`**: PASS (`17` projects/JARs scanned, `0` Critical, `0` Warnings)
+- **`deploy_profile_jars.py --verify` + `code_auditor.py --check-profiles`**: `8/8` `+mc` JARs deployed to Modrinth profiles; `0` Critical, `0` Warnings, `0` Tech Debt (`100% CLEAN PASS`)
+
+### Archived Release JARs (Build == Hub Archive == External Vault)
+| Artifact | Bytes | SHA-256 |
+| :--- | :---: | :--- |
+| `dasik-library-1.14.0.jar` | `288373` | `513946F5D3EEA930FF9DC83FE5BE04322B2B58B67A8B744882223C98A4F4A157` |
+| `dasik-library-1.14.0+26.1.2-fabric.jar` | `281915` | `2DC540F0371B31A01E170C0017BF99790359E71BAD450D3F07B368CB37479543` |
+| `dasik-library-1.14.0+26.1.2-neoforge.jar` | `282145` | `03480AD46DA1040E3738B12040104393F25FF9821983A7D92FDEC2AE8CCEE893` |
+| `dasik-library-1.5.0+1.21.11-fabric.jar` | `277084` | `E47AA9B40B6498C82D0C4540B9BADACFDBE950B7105CCE8FE9067DD52A0E0B7B` |
+| `dasik-library-1.5.0+1.21.11-neoforge.jar` | `278176` | `0DEE94FD9BA000E339D1EA57744C7ECFAFF734F66A9C5DC2D05849BAB5E16A36` |
+| `dasik-library-1.5.0+1.21.1-fabric.jar` | `274442` | `DD3CD7E4A6F8D074654D33EF3D4937ECD6836FC39882E3361469635B43A676C7` |
+| `dasik-library-1.5.0+1.21.1-neoforge.jar` | `276555` | `910B1BAC47B22F32F36BC5E342F972421B918B1BF6875B00E9C5EDBD7C0FF456` |
+| `dasik-library-1.5.0+1.20.1-fabric.jar` | `271621` | `E915E5306D870B99B7332D3EA2F3430FE11480F90557792289B13ABE3DA4B281` |
+| `dasik-library-1.5.0+1.20.1-neoforge.jar` | `275388` | `356DDD59C1CD17A3270E2585801BA3E4DC49175712DDFEF7BD6C3ED7C62F1D98` |
