@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/Environment-Client_&_Server-success?style=for-the-badge" alt="Client & Server">
   <img src="https://img.shields.io/badge/Language-Java_25-orange?style=for-the-badge&logo=java" alt="Java 25">
   <img src="https://img.shields.io/badge/License-GPLv3-red?style=for-the-badge" alt="License GPLv3">
-  <img src="https://img.shields.io/badge/Minecraft-26.1.2+-brightgreen?style=for-the-badge" alt="Minecraft 26.1.2+">
+  <img src="https://img.shields.io/badge/Minecraft-1.20.1_to_26.x-brightgreen?style=for-the-badge" alt="Minecraft 1.20.1 to 26.x">
 </p>
 
 # 🧠 Dasik Library
@@ -176,7 +176,7 @@ Dasik Library manages dynamic GameRule states natively within your world save fi
      "fabricloader": ">=0.16.10",
      "minecraft": ">=26.1.2-",
      "fabric-api": "*",
-     "dasik-library": ">=1.9.0"
+     "dasik-library": ">=1.13.1"
    }
    ```
 2. Leverage `DynamicGameRuleManager` to avoid writing repetitive GameRule boilerplate and translation files.
