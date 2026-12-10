@@ -8,7 +8,7 @@
 | **库版本** | `1.8.15` |
 | **Mod ID** | `dasik-library` |
 | **Mod 名称** | Dasik Library |
-| **开源协议** | [DSRL v1.0](https://rifaditya.github.io/DSRL/license.html) |
+| **授权协议** | [DSRL v1.0](https://rifaditya.github.io/DSRL/license.html) |
 
 > 📌 **代码仓库源码声明**：本 Wiki 中的文档反映的是**当前代码仓库的源码状态**，可能包含领先于 CurseForge 与 Modrinth 公开发布版本的最新未发布提交或开发中特性。
 
