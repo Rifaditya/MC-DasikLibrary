@@ -8,7 +8,7 @@
 | **Versión de la Biblioteca** | `1.8.15` |
 | **ID del Mod** | `dasik-library` |
 | **Nombre del Mod** | Dasik Library |
-| **Licencia** | LGPL-3.0 |
+| **Licencia** | [DSRL v1.0](https://rifaditya.github.io/DSRL/license.html) |
 
 > 📌 **Aviso sobre el Código Fuente del Repositorio**: La documentación de esta Wiki refleja el **estado actual del código fuente en el repositorio**, que puede incluir confirmaciones recientes no publicadas o características en desarrollo antes de las compilaciones públicas en CurseForge y Modrinth.
 

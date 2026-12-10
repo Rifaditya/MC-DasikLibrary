@@ -2,7 +2,7 @@
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-26.2%2B-brightgreen.svg)](https://minecraft.net)
 [![Fabric Loader](https://img.shields.io/badge/Fabric%20Loader-%3E%3D0.18.4-blue.svg)](https://fabricmc.net)
-[![License](https://img.shields.io/badge/License-LGPL--3.0-orange.svg)](https://www.gnu.org/licenses/lgpl-3.0)
+[![License: DSRL v1.0](https://img.shields.io/badge/License-DSRL%20v1.0-blue.svg)](https://rifaditya.github.io/DSRL/license.html)
 [![Version](https://img.shields.io/badge/DasikLibrary-v1.8.15-purple.svg)](https://modrinth.com/mod/dasik-library)
 
 **Dasik Library** 공식 기술 문서에 오신 것을 환영합니다. 본 라이브러리는 Fabric Minecraft 모드를 위한 군집 지능 소셜 AI(Hive Mind), 동물 유전학 엔진, Boids 무리 조향 벡터 계산, 그리고 동적 GameRule 인프라를 제공하는 공용 코어 프레임워크입니다.

@@ -5,7 +5,7 @@
 **Name:** Dasik Library  
 **modid:** `dasik-library`  
 **Package:** `net.dasik.social`  
-**License:** GNU GPL v3  
+**License:** [DSRL v1.0](https://rifaditya.github.io/DSRL/license.html) (`DSRL-1.0`)  
 
 ---
 

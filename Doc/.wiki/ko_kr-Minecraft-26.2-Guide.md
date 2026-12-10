@@ -8,7 +8,7 @@
 | **라이브러리 버전** | `1.8.15` |
 | **모드 ID** | `dasik-library` |
 | **모드 이름** | Dasik Library |
-| **라이선스** | LGPL-3.0 |
+| **라이선스** | [DSRL v1.0](https://rifaditya.github.io/DSRL/license.html) |
 
 > 📌 **소스 저장소 안내**: 본 위키의 문서는 CurseForge 및 Modrinth의 공개 릴리스 빌드에 앞서 반영된 최신 커밋 또는 개발 중인 기능이 포함될 수 있는 **현재 저장소의 소스 코드 상태**를 반영합니다.
 

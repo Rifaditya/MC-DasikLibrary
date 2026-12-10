@@ -77,7 +77,7 @@ export default defineConfig({
       { icon: 'github', link: 'https://github.com/Rifaditya/MC-DasikLibrary' }
     ],
     footer: {
-      message: 'Released under GNU GPLv3 License.',
+      message: 'Released under Dasik Source-on-Request License (DSRL v1.0).',
       copyright: 'Copyright © 2026 Dasik (Rifaditya)'
     }
   }
