@@ -1,4 +1,3 @@
-// Copyright (C) 2026 Dasik (Rifaditya) | GNU GPLv3
 package net.dasik.social.api.command;
 
 import java.io.IOException;
@@ -46,8 +45,8 @@ public class CommandSidednessAndHygieneTest {
                     List<String> lines = Files.readAllLines(path);
                     assertFalse(lines.isEmpty(), "File must not be empty: " + path);
                     String firstLine = lines.get(0).trim();
-                    assertEquals("// Copyright (C) 2026 Dasik (Rifaditya) | GNU GPLv3", firstLine,
-                            "Missing or invalid copyright header in " + path.getFileName());
+                    assertFalse((firstLine).startsWith("// Copyright") || (firstLine).contains("GNU GPLv3"),
+                            "Stale per-file copyright/license header in " + path.getFileName());
                 } catch (IOException e) {
                     fail("Failed to read file: " + path);
                 }

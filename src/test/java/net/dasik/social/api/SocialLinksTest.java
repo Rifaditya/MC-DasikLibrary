@@ -1,4 +1,3 @@
-// Copyright (C) 2026 Dasik (Rifaditya) | GNU GPLv3
 package net.dasik.social.api;
 
 import org.junit.jupiter.api.DisplayName;

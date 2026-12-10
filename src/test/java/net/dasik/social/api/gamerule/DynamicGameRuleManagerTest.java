@@ -1,4 +1,3 @@
-// Copyright (C) 2026 Dasik (Rifaditya) | GNU GPLv3
 package net.dasik.social.api.gamerule;
 
 import com.mojang.brigadier.arguments.BoolArgumentType;

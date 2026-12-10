@@ -1,4 +1,3 @@
-// Copyright (C) 2026 Dasik (Rifaditya) | GNU GPLv3
 package net.dasik.social.api.client.gui;
 
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;

@@ -1,4 +1,3 @@
-// Copyright (C) 2026 Dasik (Rifaditya) | GNU GPLv3
 package net.dasik.social.api.client.gui;
 
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
@@ -406,8 +405,8 @@ public class UniversalConfigScreenTest {
                     assertFalse(fileLines.isEmpty(), "File must not be empty: " + path);
 
                     String firstLine = fileLines.get(0).trim();
-                    assertEquals("// Copyright (C) 2026 Dasik (Rifaditya) | GNU GPLv3", firstLine,
-                            "Missing or invalid copyright header in " + path.getFileName());
+                    assertFalse((firstLine).startsWith("// Copyright") || (firstLine).contains("GNU GPLv3"),
+                            "Stale per-file copyright/license header in " + path.getFileName());
 
                     String content = Files.readString(path);
                     assertTrue(content.contains("@DasikApiStatus.Public"),

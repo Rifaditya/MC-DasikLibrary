@@ -1,4 +1,3 @@
-// Copyright (C) 2026 Dasik (Rifaditya) | GNU GPLv3
 // Verified against: YetAnotherConfigLib v3 (26.2+)
 package net.dasik.social.api.client.gui;
 

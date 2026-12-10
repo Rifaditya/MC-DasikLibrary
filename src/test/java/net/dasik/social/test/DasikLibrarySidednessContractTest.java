@@ -1,4 +1,3 @@
-// Copyright (C) 2026 Dasik (Rifaditya) | GNU GPLv3
 package net.dasik.social.test;
 
 import java.io.IOException;
@@ -83,9 +82,8 @@ public class DasikLibrarySidednessContractTest {
     }
 
     @Test
-    @DisplayName("Pillar 5: 100% License Header Integrity across Main and Test Sources")
+    @DisplayName("Pillar 5: Headerless Java Sources (Zero Stale Per-File Copyright Headers)")
     void testLicenseHeaderIntegrity() throws IOException {
-        final String expectedHeader = "// Copyright (C) 2026 Dasik (Rifaditya) | GNU GPLv3";
         List<Path> sourceRoots = List.of(
             Paths.get("src", "main", "java"),
             Paths.get("src", "test", "java")
@@ -99,50 +97,22 @@ public class DasikLibrarySidednessContractTest {
             try (Stream<Path> stream = Files.walk(root)) {
                 List<Path> javaFiles = stream
                     .filter(Files::isRegularFile)
-                    .filter(p -> p.getFileName().toString().endsWith(".java"))
+                    .filter(p -> p.toString().endsWith(".java"))
                     .toList();
 
                 for (Path javaFile : javaFiles) {
                     totalScanned++;
                     List<String> lines = Files.readAllLines(javaFile, StandardCharsets.UTF_8);
-                    if (lines.isEmpty() || !expectedHeader.equals(lines.get(0).trim())) {
-                        // Normalize to single-line standard
-                        List<String> normalizedLines = new ArrayList<>();
-                        normalizedLines.add(expectedHeader);
-
-                        int startIndex = 0;
-                        if (!lines.isEmpty()) {
-                            String firstLine = lines.get(0).trim();
-                            if (firstLine.startsWith("//") && (firstLine.contains("Copyright") || firstLine.contains("GPL"))) {
-                                startIndex = 1;
-                            } else if (firstLine.startsWith("/*")) {
-                                int endBlock = 0;
-                                for (int i = 0; i < lines.size(); i++) {
-                                    if (lines.get(i).contains("*/")) {
-                                        endBlock = i + 1;
-                                        break;
-                                    }
-                                }
-                                startIndex = endBlock;
-                            }
-                        }
-                        for (int i = startIndex; i < lines.size(); i++) {
-                            normalizedLines.add(lines.get(i));
-                        }
-                        Files.write(javaFile, normalizedLines, StandardCharsets.UTF_8);
-
-                        // Re-verify after normalization
-                        List<String> recheck = Files.readAllLines(javaFile, StandardCharsets.UTF_8);
-                        if (recheck.isEmpty() || !expectedHeader.equals(recheck.get(0).trim())) {
-                            nonCompliantFiles.add(javaFile);
-                        }
+                    String firstLine = lines.isEmpty() ? "" : lines.get(0).trim();
+                    if (lines.isEmpty() || firstLine.startsWith("// Copyright") || firstLine.contains("GNU GPLv3")) {
+                        nonCompliantFiles.add(javaFile);
                     }
                 }
             }
         }
 
         assertTrue(totalScanned > 0, "Expected at least 1 .java file to be scanned");
-        assertTrue(nonCompliantFiles.isEmpty(), "Files failed license header integrity: " + nonCompliantFiles);
+        assertTrue(nonCompliantFiles.isEmpty(), "Files contain stale per-file copyright headers: " + nonCompliantFiles);
     }
 
     @Test

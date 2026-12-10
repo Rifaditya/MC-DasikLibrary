@@ -1,4 +1,3 @@
-// Copyright (C) 2026 Dasik (Rifaditya) | GNU GPLv3
 // Verified against: Queue.java (Java 25)
 package net.dasik.social.util;
 

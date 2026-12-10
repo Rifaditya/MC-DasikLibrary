@@ -1,4 +1,3 @@
-// Copyright (C) 2026 Dasik (Rifaditya) | GNU GPLv3
 // Verified against: RandomSource.java (26.2+)
 package net.dasik.social.util;
 

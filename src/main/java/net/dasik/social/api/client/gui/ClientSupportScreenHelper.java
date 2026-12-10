@@ -1,4 +1,3 @@
-// Copyright (C) 2026 Dasik (Rifaditya) | GNU GPLv3
 // Verified against: Minecraft.java (26.2+), ConfirmLinkScreen.java (26.2+, 26.3+)
 package net.dasik.social.api.client.gui;
 

@@ -13,7 +13,7 @@
     "issues": "https://github.com/Rifaditya/MC-DasikLibrary/issues",
     "discord": "https://discord.gg/EV99bgAFqb"
   },
-  "license": "GPL-3.0-or-later",
+  "license": "DSRL-1.0",
   "icon": "assets/dasik-library/icon.png",
   "environment": "*",
   "entrypoints": {
