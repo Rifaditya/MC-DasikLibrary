@@ -216,6 +216,157 @@ public class DasikLibrarySidednessContractTest {
         assertEquals(mixinNames.size(), verifiedMixins, "All registered mixins must have verified targets");
     }
 
+    @Test
+    @DisplayName("Pillar 5: DynamicGameRuleManager ABI Contract (Zero Duplicate Signatures & Clean Modern API)")
+    void testDynamicGameRuleManagerAbiContract() throws IOException {
+        Path classesDir = resolveMainClassesDir();
+        Path managerClass = classesDir.resolve("net/dasik/social/api/gamerule/DynamicGameRuleManager.class");
+        assertTrue(Files.isRegularFile(managerClass), "Compiled DynamicGameRuleManager.class must exist at: " + managerClass.toAbsolutePath());
+
+        byte[] bytes = Files.readAllBytes(managerClass);
+        ParsedClass parsed = parseClassMethods(bytes);
+        assertNotNull(parsed, "Failed to parse classfile structure of DynamicGameRuleManager.class");
+
+        java.util.Map<String, Integer> sigCounts = new java.util.LinkedHashMap<>();
+        java.util.Map<String, Integer> sigAccess = new java.util.HashMap<>();
+        for (ParsedMethod m : parsed.methods) {
+            String sig = m.name + m.descriptor;
+            sigCounts.merge(sig, 1, Integer::sum);
+            sigAccess.putIfAbsent(sig, m.accessFlags);
+        }
+
+        // 1. JVM ClassFormatError guard: zero duplicate (name + descriptor) pairs.
+        List<String> duplicates = new ArrayList<>();
+        for (java.util.Map.Entry<String, Integer> entry : sigCounts.entrySet()) {
+            if (entry.getValue() > 1) {
+                duplicates.add(entry.getKey() + " x" + entry.getValue());
+            }
+        }
+        assertTrue(duplicates.isEmpty(), "Duplicate method signatures in DynamicGameRuleManager (ClassFormatError): " + duplicates);
+
+        // 2. Modern 26.x guard: zero stale legacy Fabric CustomGameRuleCategory references.
+        String legacyFabricCat = new String(new byte[]{
+            110, 101, 116, 47, 102, 97, 98, 114, 105, 99, 109, 99, 47, 102, 97, 98, 114, 105, 99, 47,
+            97, 112, 105, 47, 103, 97, 109, 101, 114, 117, 108, 101, 47, 118, 49, 47,
+            67, 117, 115, 116, 111, 109, 71, 97, 109, 101, 82, 117, 108, 101, 67, 97, 116, 101, 103, 111, 114, 121
+        });
+        for (String utf8 : parsed.utf8Entries) {
+            assertFalse(utf8.contains(legacyFabricCat),
+                "Modern DynamicGameRuleManager must not reference legacy Fabric CustomGameRuleCategory: " + utf8);
+        }
+
+        // 3. Exact public static core API signatures present once each.
+        int accPublicStatic = 0x0001 | 0x0008;
+        List<String> requiredSigs = List.of(
+            "registerCategory(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/world/level/gamerules/GameRuleCategory;",
+            "booleanRule(Ljava/lang/String;Lnet/minecraft/world/level/gamerules/GameRuleCategory;Z)Lnet/dasik/social/api/gamerule/DynamicGameRuleManager$BooleanBuilder;",
+            "integerRule(Ljava/lang/String;Lnet/minecraft/world/level/gamerules/GameRuleCategory;I)Lnet/dasik/social/api/gamerule/DynamicGameRuleManager$IntegerBuilder;"
+        );
+        for (String sig : requiredSigs) {
+            assertEquals(1, sigCounts.getOrDefault(sig, 0), "Expected exactly 1 declaration of " + sig);
+            int flags = sigAccess.getOrDefault(sig, 0);
+            assertEquals(accPublicStatic, flags & accPublicStatic, "Method must be public static: " + sig);
+        }
+    }
+
+    private record ParsedMethod(int accessFlags, String name, String descriptor) {}
+
+    private record ParsedClass(List<String> utf8Entries, List<ParsedMethod> methods) {}
+
+    private static ParsedClass parseClassMethods(byte[] data) {
+        if (data.length < 10) return null;
+        if ((data[0] & 0xFF) != 0xCA || (data[1] & 0xFF) != 0xFE
+            || (data[2] & 0xFF) != 0xBA || (data[3] & 0xFF) != 0xBE) {
+            return null;
+        }
+        int cpCount = u2(data, 8);
+        String[] utf8ByIndex = new String[cpCount];
+        List<String> utf8Entries = new ArrayList<>();
+        int offset = 10;
+        for (int i = 1; i < cpCount; i++) {
+            if (offset >= data.length) return null;
+            int tag = data[offset++] & 0xFF;
+            switch (tag) {
+                case 1 -> { // CONSTANT_Utf8
+                    if (offset + 2 > data.length) return null;
+                    int len = u2(data, offset);
+                    offset += 2;
+                    if (offset + len > data.length) return null;
+                    String s = new String(data, offset, len, StandardCharsets.UTF_8);
+                    utf8ByIndex[i] = s;
+                    utf8Entries.add(s);
+                    offset += len;
+                }
+                case 7, 8, 16, 19, 20 -> offset += 2;
+                case 3, 4, 9, 10, 11, 12, 17, 18 -> offset += 4;
+                case 5, 6 -> {
+                    offset += 8;
+                    i++;
+                }
+                case 15 -> offset += 3;
+                default -> {
+                    return null;
+                }
+            }
+        }
+        // access_flags(2) + this_class(2) + super_class(2) + interfaces_count(2)
+        if (offset + 8 > data.length) return null;
+        offset += 6;
+        int interfacesCount = u2(data, offset);
+        offset += 2 + interfacesCount * 2;
+        if (offset + 2 > data.length) return null;
+
+        // Skip fields table
+        int fieldsCount = u2(data, offset);
+        offset += 2;
+        for (int i = 0; i < fieldsCount; i++) {
+            if (offset + 8 > data.length) return null;
+            int attrCount = u2(data, offset + 6);
+            offset += 8;
+            for (int a = 0; a < attrCount; a++) {
+                if (offset + 6 > data.length) return null;
+                int attrLen = u4(data, offset + 2);
+                offset += 6 + attrLen;
+            }
+        }
+
+        // Parse methods table
+        if (offset + 2 > data.length) return null;
+        int methodsCount = u2(data, offset);
+        offset += 2;
+        List<ParsedMethod> methods = new ArrayList<>(methodsCount);
+        for (int i = 0; i < methodsCount; i++) {
+            if (offset + 8 > data.length) return null;
+            int accessFlags = u2(data, offset);
+            int nameIdx = u2(data, offset + 2);
+            int descIdx = u2(data, offset + 4);
+            int attrCount = u2(data, offset + 6);
+            offset += 8;
+            for (int a = 0; a < attrCount; a++) {
+                if (offset + 6 > data.length) return null;
+                int attrLen = u4(data, offset + 2);
+                offset += 6 + attrLen;
+            }
+            if (nameIdx < cpCount && descIdx < cpCount && utf8ByIndex[nameIdx] != null && utf8ByIndex[descIdx] != null) {
+                methods.add(new ParsedMethod(accessFlags, utf8ByIndex[nameIdx], utf8ByIndex[descIdx]));
+            } else {
+                return null;
+            }
+        }
+        return new ParsedClass(utf8Entries, methods);
+    }
+
+    private static int u2(byte[] data, int offset) {
+        return ((data[offset] & 0xFF) << 8) | (data[offset + 1] & 0xFF);
+    }
+
+    private static int u4(byte[] data, int offset) {
+        return ((data[offset] & 0xFF) << 24)
+            | ((data[offset + 1] & 0xFF) << 16)
+            | ((data[offset + 2] & 0xFF) << 8)
+            | (data[offset + 3] & 0xFF);
+    }
+
     private static Path resolveMainClassesDir() {
         Path local = Paths.get("build", "classes", "java", "main");
         if (Files.isDirectory(local)) {
