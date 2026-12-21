@@ -1,0 +1,29 @@
+modLoader="javafml"
+loaderVersion="[2,)"
+license="DSRL-1.0"
+issueTrackerURL="https://github.com/Rifaditya/MC-DasikLibrary/issues"
+
+[[mods]]
+modId="dasik_library"
+version="${version}"
+displayName="Dasik Library"
+authors="Dasik (Rifaditya)"
+description="Shared Hive Mind social AI engine and universal utilities for Minecraft 26.3"
+logoFile="assets/dasik-library/icon.png"
+
+[[dependencies.dasik_library]]
+modId="neoforge"
+type="required"
+versionRange="[26.3,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.dasik_library]]
+modId="minecraft"
+type="required"
+versionRange="[26.3,26.4)"
+ordering="NONE"
+side="BOTH"
+
+[[mixins]]
+config="dasik-library.mixins.json"

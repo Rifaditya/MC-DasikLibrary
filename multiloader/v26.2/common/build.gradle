@@ -1,0 +1,95 @@
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+
+architectury {
+    common "fabric", "neoforge"
+}
+
+repositories {
+    maven { url "https://maven.isxander.dev/releases" }
+    maven { url "https://maven.isxander.dev/snapshots" }
+}
+
+dependencies {
+    compileOnly "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+    compileOnly "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_version}"
+    compileOnly "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+
+    testImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+    testImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_version}"
+    testImplementation "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+    testImplementation "org.junit.jupiter:junit-jupiter-api:5.10.2"
+    testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:5.10.2"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.10.2"
+}
+
+test {
+    useJUnitPlatform()
+}
+
+compileJava.doLast {
+    File classFile = layout.buildDirectory.file('classes/java/main/net/dasik/social/api/config/ConfigHelper.class').get().asFile
+    if (!classFile.exists()) {
+        return
+    }
+    byte[] original = classFile.bytes
+    ClassReader cr = new ClassReader(original)
+    ClassWriter cw = new ClassWriter(cr, 0)
+    Set<String> existingMethods = new HashSet<>()
+    boolean[] injected = [false] as boolean[]
+
+    ClassVisitor cv = new ClassVisitor(Opcodes.ASM9, cw) {
+        @Override
+        MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+            existingMethods.add(name + descriptor)
+            return super.visitMethod(access, name, descriptor, signature, exceptions)
+        }
+
+        @Override
+        void visitEnd() {
+            String bridgeSig = 'save(Ljava/nio/file/Path;Ljava/lang/Object;Lorg/slf4j/Logger;)Z'
+            if (!existingMethods.contains(bridgeSig)) {
+                MethodVisitor mv = super.visitMethod(
+                        Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC | Opcodes.ACC_BRIDGE | Opcodes.ACC_SYNTHETIC,
+                        'save',
+                        '(Ljava/nio/file/Path;Ljava/lang/Object;Lorg/slf4j/Logger;)Z',
+                        null,
+                        null
+                )
+                mv.visitCode()
+                mv.visitVarInsn(Opcodes.ALOAD, 0)
+                mv.visitVarInsn(Opcodes.ALOAD, 1)
+                mv.visitVarInsn(Opcodes.ALOAD, 2)
+                mv.visitMethodInsn(
+                        Opcodes.INVOKESTATIC,
+                        'net/dasik/social/api/config/ConfigHelper',
+                        'saveInternal',
+                        '(Ljava/nio/file/Path;Ljava/lang/Object;Lorg/slf4j/Logger;)Z',
+                        false
+                )
+                mv.visitInsn(Opcodes.IRETURN)
+                mv.visitMaxs(3, 3)
+                mv.visitEnd()
+                injected[0] = true
+            }
+            super.visitEnd()
+        }
+    }
+
+    cr.accept(cv, 0)
+    if (injected[0]) {
+        classFile.bytes = cw.toByteArray()
+    }
+}
+
+publishing {
+    publications {
+        mavenCommon(MavenPublication) {
+            artifactId = 'dasik-library'
+            from components.java
+        }
+    }
+}

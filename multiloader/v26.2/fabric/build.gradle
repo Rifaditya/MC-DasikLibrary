@@ -1,0 +1,58 @@
+// Copyright (C) 2026 Dasik (Rifaditya) | GNU GPLv3
+// Subproject :fabric — Fabric Loader Entrypoints & Hooks
+
+architectury {
+    platformSetupLoomIde()
+    fabric()
+}
+
+dependencies {
+    implementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_version}"
+
+    compileOnly "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+
+    implementation project(path: ':common')
+}
+
+processResources {
+    inputs.property 'version', project.version
+    inputs.property 'loader_version', rootProject.fabric_loader_version
+    inputs.property 'minecraft_version', rootProject.minecraft_version
+
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version,
+               'loader_version': rootProject.fabric_loader_version,
+               'minecraft_version': rootProject.minecraft_version
+    }
+}
+
+jar {
+    from(rootProject.file("../../LICENSE")) {
+        rename { "${it}_${rootProject.archives_base_name}" }
+    }
+    manifest {
+        attributes(
+            'Implementation-Title': rootProject.archives_base_name,
+            'Implementation-Version': rootProject.mod_version,
+            'Implementation-Vendor': 'Dasik (Rifaditya)',
+            'X-Origin-Author': 'Dasik (Rifaditya)',
+            'X-Origin-Repository': 'https://github.com/Rifaditya',
+            'X-Origin-License': 'DSRL v1.0'
+        )
+    }
+    archiveClassifier.set('fabric')
+    dependsOn ':common:transformProductionFabric'
+    from(zipTree(project(':common').tasks.transformProductionFabric.archiveFile)) {
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    }
+}
+
+publishing {
+    publications {
+        mavenFabric(MavenPublication) {
+            artifactId = "${rootProject.archives_base_name}-fabric"
+            from components.java
+        }
+    }
+}
