@@ -5,11 +5,6 @@ Open this file in your editor and change `[ ]` to `[x]` when you publish a versi
 
 ## 🚀 Published & Backlog Queue
 
-- [ ] **1.14.0+26.4.1** *(Fabric & NeoForge)* - **MC 26.4.1 Anchor 7 Port (BL-DASIK-031):** Added `multiloader/v26.4.1` targeting MC `26.4.1` (Fabric Loader `0.20.1`, Fabric API `0.170.0+26.4.1`, NeoForge `26.4.1.5-beta`, Loom `1.17-SNAPSHOT`, Gradle `9.4.1`); migrated `UniversalCommandRegistry`, `DynamicGameRuleManager`, and `VirtualPlayerBot` to `SuggestionContext`/`SuggestionProviders.serverOnly`, `CommandPermissionLevels`, `StringArgument`/`BooleanArgument`/`IntegerArgument`, and `Commands.performPrefixedCommand` (`151/151` tests passing).
-- [ ] **1.13.4+26.4.1** *(Fabric)* - **MC 26.4.1 Public-Parity Backfill:** Backfilled `1.13.4` onto MC `26.4.1` (`DSRL v1.0`, Loom `1.20.2`, Gradle `9.9.0`).
-- [ ] **1.13.3+26.4.1** *(Fabric)* - **MC 26.4.1 Public-Parity Backfill:** Backfilled `1.13.3` onto MC `26.4.1` (`DSRL v1.0`, Loom `1.20.2`, Gradle `9.9.0`).
-- [ ] **1.13.2+26.4.1** *(Fabric)* - **MC 26.4.1 Public-Parity Backfill:** Backfilled `1.13.2` onto MC `26.4.1` (`DSRL v1.0`, Loom `1.20.2`, Gradle `9.9.0`).
-- [ ] **1.13.1+26.4.1** *(Fabric)* - **MC 26.4.1 Public-Parity Backfill:** Backfilled `1.13.1` onto MC `26.4.1` (`DSRL v1.0`, Loom `1.20.2`, Gradle `9.9.0`).
 - [ ] **1.14.0** - **Universal Command Framework v2 (BL-DASIK-029):** Added `.withAlias`, custom help/root-hint/status/suppression hooks, custom subcommand help metadata, sibling-isolated help lines, `resolveLevel` overworld fallback, `GameRuleCommandBridge` `.withStrictBounds`, `.withKeyNormalizer`, `.registerAlias`, `min > max` / `NaN` / `Infinity` guards, and 4 no-rule convenience overloads.
 - [ ] **1.13.4** - **Once-Ever First-World Greeting & Persistent Milestone Deduplication (BL-DASIK-028):** Persisted `worldStartGreetingShown` and `shownMilestones` in `config/dasik_library_client.json` so the welcome greeting fires once ever per install and earned milestone prompts never re-trigger on reload.
 - [ ] **1.13.3** - **MC 26.3+ AerialFlockingStrategy Collision Fix (BL-DASIK-027):** Replaced removed `BlockState.blocksMotion()` calls with `!getCollisionShape(...).isEmpty()` and added ASM bytecode + behavioral verification *(Reported by @D3M0NQTR on GitHub Issue #2)*.

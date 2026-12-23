@@ -10,7 +10,7 @@
 
 | Target MC | Generational Era | Live on Platforms | Next Queued Version | Status & Cadence Action | Feature Highlights / Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **MC 26.4.1** | Modern Sovereign Lead (Anchor 7) | *New Anchor* | `1.14.0+26.4.1` *(Fabric & NeoForge)* | ⏳ **Queued** | MC 26.4.1 Command Suggestions, Permissions & GameRule Argument Port (`BL-DASIK-031`) |
+| **MC 26.4.1** | Modern Sovereign Lead (Anchor 7) | *New Anchor* | `1.13.1+26.4.1` (1 of 5; `1.14.0` F+NF) | ⏳ **Queued** | MC 26.4.1 Anchor 7 port + `GAME_RULE` `OPTIONAL` (`BL-DASIK-031`) |
 | **MC 26.2+** | Modern Sovereign Lead | `1.9.1` | `1.10.0` | ⏳ **Queued** | Universal Brigadier Command Framework |
 | **MC 1.21.11** | Transitional Anchor | `1.1.0+1.21.11` | `1.2.0+1.21.11` | ⏳ **Queued** | Universal Brigadier Command Framework Parity Update |
 | **MC 1.21.1** | Transitional Anchor | `1.1.0+1.21.1` | `1.2.0+1.21.1` | ⏳ **Queued** | Universal Brigadier Command Framework Parity Update |
